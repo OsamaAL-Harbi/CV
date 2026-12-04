@@ -2,6 +2,11 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.15.1] — 2026-12-04
+
+### Fixed
+- **Job matcher and assistant**: an English term joined to an Arabic prefix («وVLAN»، «بـITIL»، «والـCCNA») was not found, so an Arabic ad listing «OSPF وVLAN وBGP» lost VLAN and BGP. English terms now take the same prefixes as Arabic ones (و، ب، ل، ال).
+
 ## [4.15.0] — 2026-12-04
 
 ### Added

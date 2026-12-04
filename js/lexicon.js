@@ -149,8 +149,9 @@ function entries() {
         compiled = LEXICON.map(([name, group, ...aliases]) => {
             const parts = [...new Set(aliases.map(normalize))].sort((a, b) => b.length - a.length).map(a => {
                 const body = escapeRe(a).replace(/ /g, '[\\s\\-]?');
-                // Arabic words take prefixes: الشبكات، وشبكات، بالشبكات، للشبكات
-                return ARABIC.test(a) ? `(?:ال|وال|بال|لل|و|ب|ل)?${body.replace(/^ال/, '')}` : body;
+                // Arabic words take prefixes: الشبكات، وشبكات، بالشبكات، للشبكات. English terms in Arabic text take
+                // them too, written joined: «وVLAN»، «بـITIL» (the tatweel is already removed), «والـBGP»
+                return ARABIC.test(a) ? `(?:ال|وال|بال|لل|و|ب|ل)?${body.replace(/^ال/, '')}` : `(?:وال|بال|لل|ال|و|ب|ل)?${body}`;
             });
             return { name, group, re: new RegExp(`(?:^|[^${WORD}])(?:${parts.join('|')})(?=$|[^${WORD}])`) };
         });
