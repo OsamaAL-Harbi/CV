@@ -1008,16 +1008,16 @@
       "en": "Available immediately"
     },
     "roles": {
-      "ar": "الدعم الفني · مراكز عمليات الشبكات (NOC) · التحول الرقمي",
-      "en": "IT Support · Network Operations (NOC) · Digital Transformation"
+      "ar": "الشبكات وNOC · الدعم الفني وتقنية المعلومات · التحول الرقمي",
+      "en": "Networking & NOC · IT Support · Digital Transformation"
     },
     "cities": {
       "ar": "جميع مناطق المملكة",
       "en": "Anywhere in Saudi Arabia"
     },
     "types": {
-      "ar": "من مقر العمل · ورديات",
-      "en": "On-site · shift work"
+      "ar": "دوام كامل أو عقد · من مقر العمل · ورديات · رخصة قيادة سارية",
+      "en": "Full-time or contract · On-site · shift work · Valid driving licence"
     }
   },
   "fonts": {
