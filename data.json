@@ -362,7 +362,157 @@
         }
       },
       "link": "#",
-      "liveUrl": ""
+      "liveUrl": "",
+      "topology": {
+        "nodes": [
+          {
+            "id": "PC1",
+            "type": "pc",
+            "label": "Site 1 LAN",
+            "cli": [
+              "ping",
+              "tracert"
+            ],
+            "col": 1,
+            "row": 0
+          },
+          {
+            "id": "R1",
+            "type": "router",
+            "label": "R1 · Site 1",
+            "cli": [
+              "show ip route",
+              "show ip ospf neighbor",
+              "show ip protocols",
+              "show ip interface brief"
+            ],
+            "col": 1,
+            "row": 1
+          },
+          {
+            "id": "R2",
+            "type": "router",
+            "label": "R2 · Site 2",
+            "cli": [
+              "show ip route",
+              "show ip ospf neighbor",
+              "show ip protocols"
+            ],
+            "col": 0,
+            "row": 2
+          },
+          {
+            "id": "R3",
+            "type": "router",
+            "label": "R3 · Site 3",
+            "cli": [
+              "show ip route",
+              "show ip ospf neighbor",
+              "show ip protocols"
+            ],
+            "col": 2,
+            "row": 2
+          },
+          {
+            "id": "PC2",
+            "type": "pc",
+            "label": "Site 2 LAN",
+            "cli": [
+              "ping",
+              "tracert"
+            ],
+            "col": 0,
+            "row": 3
+          },
+          {
+            "id": "PC3",
+            "type": "pc",
+            "label": "Site 3 LAN",
+            "cli": [
+              "ping",
+              "tracert"
+            ],
+            "col": 2,
+            "row": 3
+          }
+        ],
+        "links": [
+          {
+            "from": "PC1",
+            "to": "R1",
+            "label": "LAN"
+          },
+          {
+            "from": "R1",
+            "to": "R2",
+            "label": "WAN"
+          },
+          {
+            "from": "R1",
+            "to": "R3",
+            "label": "WAN"
+          },
+          {
+            "from": "R2",
+            "to": "R3",
+            "label": "Backup path"
+          },
+          {
+            "from": "R2",
+            "to": "PC2",
+            "label": "LAN"
+          },
+          {
+            "from": "R3",
+            "to": "PC3",
+            "label": "LAN"
+          }
+        ]
+      },
+      "process": {
+        "steps": [
+          {
+            "id": "s1",
+            "type": "start",
+            "label": {
+              "ar": "قطع رابط بين موقعين",
+              "en": "A link between two sites is cut"
+            }
+          },
+          {
+            "id": "s2",
+            "type": "task",
+            "label": {
+              "ar": "OSPF يكتشف سقوط الجار",
+              "en": "OSPF detects the neighbour down"
+            }
+          },
+          {
+            "id": "s3",
+            "type": "task",
+            "label": {
+              "ar": "إعادة حساب المسارات عبر الموقع الثالث",
+              "en": "Routes recalculated through the third site"
+            }
+          },
+          {
+            "id": "s4",
+            "type": "task",
+            "label": {
+              "ar": "التحقق بـ show ip route وtraceroute",
+              "en": "Verified with show ip route and traceroute"
+            }
+          },
+          {
+            "id": "s5",
+            "type": "end",
+            "label": {
+              "ar": "الحركة تمر عبر المسار البديل",
+              "en": "Traffic flows over the backup path"
+            }
+          }
+        ]
+      }
     },
     {
       "title": {
@@ -391,7 +541,126 @@
         }
       },
       "link": "#",
-      "liveUrl": ""
+      "liveUrl": "",
+      "topology": {
+        "nodes": [
+          {
+            "id": "R1",
+            "type": "router",
+            "label": "R1 · Router-on-a-Stick",
+            "cli": [
+              "show ip interface brief",
+              "show running-config interface g0/0.10",
+              "show ip route connected"
+            ],
+            "col": 1.5,
+            "row": 0
+          },
+          {
+            "id": "SW1",
+            "type": "switch",
+            "label": "SW1 · STP root",
+            "cli": [
+              "show vlan brief",
+              "show interfaces trunk",
+              "show spanning-tree root",
+              "show etherchannel summary"
+            ],
+            "col": 0.5,
+            "row": 1
+          },
+          {
+            "id": "SW2",
+            "type": "switch",
+            "label": "SW2",
+            "cli": [
+              "show vlan brief",
+              "show interfaces trunk",
+              "show spanning-tree",
+              "show etherchannel summary"
+            ],
+            "col": 2.5,
+            "row": 1
+          },
+          {
+            "id": "PC10",
+            "type": "pc",
+            "label": "VLAN 10 · /26",
+            "cli": [
+              "ipconfig",
+              "ping"
+            ],
+            "col": 0,
+            "row": 2
+          },
+          {
+            "id": "PC20",
+            "type": "pc",
+            "label": "VLAN 20 · /26",
+            "cli": [
+              "ipconfig",
+              "ping"
+            ],
+            "col": 1,
+            "row": 2
+          },
+          {
+            "id": "PC30",
+            "type": "pc",
+            "label": "VLAN 30 · /26",
+            "cli": [
+              "ipconfig",
+              "ping"
+            ],
+            "col": 2,
+            "row": 2
+          },
+          {
+            "id": "PC40",
+            "type": "pc",
+            "label": "VLAN 40 · /26",
+            "cli": [
+              "ipconfig",
+              "ping"
+            ],
+            "col": 3,
+            "row": 2
+          }
+        ],
+        "links": [
+          {
+            "from": "R1",
+            "to": "SW1",
+            "label": "802.1Q trunk"
+          },
+          {
+            "from": "SW1",
+            "to": "SW2",
+            "label": "EtherChannel (LACP)",
+            "bundle": true
+          },
+          {
+            "from": "SW1",
+            "to": "PC10",
+            "label": "VLAN 10"
+          },
+          {
+            "from": "SW1",
+            "to": "PC20",
+            "label": "VLAN 20"
+          },
+          {
+            "from": "SW2",
+            "to": "PC30",
+            "label": "VLAN 30"
+          },
+          {
+            "from": "SW2",
+            "to": "PC40",
+            "label": "VLAN 40"
+          }
+        ]
+      }
     },
     {
       "title": {
@@ -419,7 +688,105 @@
         }
       },
       "link": "#",
-      "liveUrl": ""
+      "liveUrl": "",
+      "process": {
+        "steps": [
+          {
+            "id": "s1",
+            "type": "start",
+            "label": {
+              "ar": "تنبيه من PRTG",
+              "en": "PRTG alert"
+            }
+          },
+          {
+            "id": "s2",
+            "type": "task",
+            "label": {
+              "ar": "تسجيل تذكرة في ServiceDesk Plus",
+              "en": "Ticket logged in ServiceDesk Plus"
+            }
+          },
+          {
+            "id": "s3",
+            "type": "task",
+            "label": {
+              "ar": "التصنيف وتحديد الأولوية",
+              "en": "Categorise and prioritise"
+            }
+          },
+          {
+            "id": "s4",
+            "type": "task",
+            "label": {
+              "ar": "التشخيص والمعالجة",
+              "en": "Diagnose and fix"
+            }
+          },
+          {
+            "id": "s5",
+            "type": "gateway",
+            "label": {
+              "ar": "هل حُلّت المشكلة؟",
+              "en": "Resolved?"
+            }
+          },
+          {
+            "id": "s6",
+            "type": "task",
+            "label": {
+              "ar": "تأكيد المستخدم وتوثيق الحل",
+              "en": "User confirms, fix documented"
+            }
+          },
+          {
+            "id": "s7",
+            "type": "end",
+            "label": {
+              "ar": "إغلاق التذكرة",
+              "en": "Ticket closed"
+            }
+          }
+        ],
+        "flows": [
+          {
+            "from": "s1",
+            "to": "s2"
+          },
+          {
+            "from": "s2",
+            "to": "s3"
+          },
+          {
+            "from": "s3",
+            "to": "s4"
+          },
+          {
+            "from": "s4",
+            "to": "s5"
+          },
+          {
+            "from": "s5",
+            "to": "s6",
+            "label": {
+              "ar": "نعم",
+              "en": "Yes"
+            }
+          },
+          {
+            "from": "s5",
+            "to": "s4",
+            "label": {
+              "ar": "لا",
+              "en": "No"
+            }
+          },
+          {
+            "from": "s6",
+            "to": "s7"
+          }
+        ]
+      }
     }
   ],
   "certificates": [
@@ -641,16 +1008,16 @@
       "en": "Available immediately"
     },
     "roles": {
-      "ar": "الدعم الفني · مراكز عمليات الشبكات (NOC) · التحول الرقمي",
-      "en": "IT Support · Network Operations (NOC) · Digital Transformation"
+      "ar": "الشبكات وNOC · الدعم الفني وتقنية المعلومات · التحول الرقمي",
+      "en": "Networking & NOC · IT Support · Digital Transformation"
     },
     "cities": {
       "ar": "جميع مناطق المملكة",
       "en": "Anywhere in Saudi Arabia"
     },
     "types": {
-      "ar": "من مقر العمل · ورديات",
-      "en": "On-site · shift work"
+      "ar": "دوام كامل أو عقد · من مقر العمل · ورديات · رخصة قيادة سارية",
+      "en": "Full-time or contract · On-site · shift work · Valid driving licence"
     }
   },
   "fonts": {

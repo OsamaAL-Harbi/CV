@@ -19,10 +19,33 @@ import { initMotion, markReady, syncSiteMotion } from './js/motion.js';
 import { initCursor, syncSiteCursor } from './js/cursor.js';
 import { showLangHint } from './js/lang-hint.js';
 import { initVitals } from './js/vitals.js';
+import { cacheCvFiles, setupOffline } from './js/offline.js';
 
 // Older versions kept the token (and a data backup) in localStorage forever.
 function purgeLegacyAdminStorage() {
     ['saved_token', 'login_time', 'backup_data'].forEach(k => local.remove(k));
+}
+
+function applyData(data) {
+    state.appData    = data;
+    state.dataLoaded = true;
+    state.lastSavedSnapshot = JSON.stringify(state.appData);
+    syncSiteTheme(state.appData.theme);
+    syncSiteFonts(state.appData.fonts);
+    syncSiteScrollbar(state.appData.scrollbar);
+    syncSiteMotion(state.appData.motion);
+    syncSiteCursor(state.appData.cursor);
+    renderAll();
+}
+
+// The service worker answered with its saved data.json and then found a newer one (a deploy since the last
+// visit): draw the new content. Never while the owner edits (their copy comes from GitHub) or reads a dialog.
+async function refreshContent() {
+    if (state.isAdmin || document.querySelector('.swal2-container, #project-modal:not(.hidden)')) return;
+    try {
+        const res = await fetch('data.json', { cache: 'no-cache' });
+        if (res.ok) { applyData(await res.json()); cacheCvFiles(state.appData); }
+    } catch { /* offline again: the next visit */ }
 }
 
 async function loadContent() {
@@ -30,17 +53,10 @@ async function loadContent() {
         // no-cache = revalidate with the server (ETag) instead of a cache-busting query string
         const res = await fetch('data.json', { cache: 'no-cache' });
         if (!res.ok) throw new Error('data.json not found');
-        state.appData    = await res.json();
-        state.dataLoaded = true;
-        state.lastSavedSnapshot = JSON.stringify(state.appData);
-        syncSiteTheme(state.appData.theme);
-        syncSiteFonts(state.appData.fonts);
-        syncSiteScrollbar(state.appData.scrollbar);
-        syncSiteMotion(state.appData.motion);
-        syncSiteCursor(state.appData.cursor);
-        renderAll();
+        applyData(await res.json());
         setSmartGreeting();
         initStatsObserver();
+        cacheCvFiles(state.appData);
         return true;
     } catch (err) {
         // Offline without a cached copy, or a broken deploy: say so instead of an empty page
@@ -76,6 +92,7 @@ function boot() {
     initMotion();
     initCursor();
     initVitals();
+    setupOffline({ onContentUpdated: path => { if (path === 'data.json') refreshContent(); } });
     checkLinkedInReferrer();
 
     purgeLegacyAdminStorage();

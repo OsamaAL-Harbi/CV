@@ -95,6 +95,7 @@
     <link rel="modulepreload" href="js/post-kinds.js">
     <link rel="modulepreload" href="js/strings.js">
     <link rel="modulepreload" href="js/motion.js">
+    <link rel="modulepreload" href="js/offline.js">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
     <!-- Styles: one prebuilt file (Tailwind + AOS + icons + self-hosted Tajawal), see npm run build:css -->
@@ -312,6 +313,21 @@
                 </div>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-6" data-lang="readiness_sub">ما تحتاجه وظائف الدعم الفني ومراكز عمليات الشبكات (NOC)، ودليل كل نقطة</p>
                 <div id="readiness-container" class="grid md:grid-cols-2 gap-4"></div>
+            </section>
+            <!-- Job matcher (js/job-match.js + js/matcher.js): paste a job ad, see the match with this CV; nothing is sent anywhere -->
+            <section data-section="matcher" class="mb-16 print-hide" aria-labelledby="matcher-title">
+                <h2 id="matcher-title" class="text-2xl font-bold flex items-center gap-3 mb-2"><i class="fas fa-bullseye text-primary" aria-hidden="true"></i><span data-lang="sec_matcher">هل أناسب وظيفتك؟</span></h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6" data-lang="matcher_sub">الصق وصف الوظيفة لترى ما يتوفر لدي من مهاراتها وما ينقصني. التحليل يتم في متصفحك ولا يُرسل النص إلى أي جهة.</p>
+                <div class="bg-white dark:bg-cardBg rounded-2xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
+                    <label for="job-text" class="block text-sm font-bold mb-2 dark:text-white" data-lang="matcher_label">وصف الوظيفة</label>
+                    <textarea id="job-text" rows="6" maxlength="12000" dir="auto" data-lang-placeholder="matcher_placeholder" placeholder="مثال: مطلوب أخصائي دعم فني يجيد الشبكات (VLAN, OSPF) وأنظمة ويندوز وإدارة التذاكر وفق ITIL…"
+                              class="w-full rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 dark:text-white p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60"></textarea>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                        <button type="button" data-action="match-job" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:opacity-90 transition"><i class="fas fa-magnifying-glass-chart" aria-hidden="true"></i><span data-lang="matcher_run">حلّل التوافق</span></button>
+                        <button type="button" data-action="clear-job" class="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition" data-lang="matcher_clear">مسح</button>
+                    </div>
+                    <div id="job-result" class="hidden mt-6" aria-live="polite"></div>
+                </div>
             </section>
             <!-- Career timeline (js/timeline.js): every dated item on one line, oldest → newest -->
             <section id="timeline-section" data-section="timeline" class="hidden mb-16 print-hide" aria-labelledby="timeline-title">
@@ -601,11 +617,56 @@
     </footer>
 
     <!-- Scroll Top -->
+    <!-- Shown while the connection is down (js/offline.js); the service worker serves the saved copy -->
+    <div id="offline-banner" role="status" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-2rem)] px-4 py-2 rounded-full bg-gray-900 text-white text-xs font-bold shadow-xl flex items-center gap-2 print-hide">
+        <i class="fas fa-plug-circle-xmark text-amber-400" aria-hidden="true"></i><span data-offline-text>أنت غير متصل بالإنترنت، وتتصفح نسخة محفوظة من الموقع</span>
+    </div>
+
+    <!-- Portfolio assistant (js/chat.js, loaded on first use; answers from data.json, or the owner's Gemini proxy) -->
+    <div data-section="assistant" class="print-hide">
+        <button type="button" id="chat-toggle" data-action="toggle-chat" aria-expanded="false" aria-controls="chat-panel" aria-label="اسأل عن سيرتي الذاتية" data-lang-aria="aria_chat"
+                class="fixed bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-primary text-white shadow-xl flex items-center justify-center hover:scale-105 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/50 transition">
+            <i class="fas fa-comment-dots text-xl" aria-hidden="true"></i>
+        </button>
+        <section id="chat-panel" role="dialog" aria-labelledby="chat-title" class="hidden fixed bottom-24 right-4 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-96 h-[min(32rem,70vh)] flex flex-col bg-white dark:bg-cardBg rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700">
+            <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-gray-100 dark:border-gray-700">
+                <div class="min-w-0">
+                    <h2 id="chat-title" class="font-bold text-sm dark:text-white flex items-center gap-2"><i class="fas fa-robot text-primary" aria-hidden="true"></i><span data-lang="chat_title">اسأل عن سيرتي</span></h2>
+                    <p id="chat-mode" class="text-[11px] text-gray-500 dark:text-gray-400">يجيب من بيانات الموقع فقط</p>
+                </div>
+                <div class="flex gap-1">
+                    <button type="button" data-action="chat-reset" aria-label="محادثة جديدة" data-lang-aria="aria_chat_reset" class="w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-rotate-left" aria-hidden="true"></i></button>
+                    <button type="button" data-action="toggle-chat" aria-label="إغلاق" data-lang-aria="aria_close" class="w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                </div>
+            </header>
+            <ol id="chat-log" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm" aria-live="polite"></ol>
+            <div id="chat-suggest" class="px-4 pb-2 flex flex-wrap gap-1.5"></div>
+            <form id="chat-form" class="flex gap-2 p-3 border-t border-gray-100 dark:border-gray-700">
+                <label for="chat-input" class="sr-only" data-lang="chat_label">سؤالك</label>
+                <input id="chat-input" maxlength="300" autocomplete="off" dir="auto" placeholder="اكتب سؤالك…" data-lang-placeholder="chat_placeholder"
+                       class="flex-1 min-w-0 rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/60">
+                <button type="submit" aria-label="إرسال" data-lang-aria="aria_chat_send" class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:opacity-90"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+            </form>
+        </section>
+    </div>
+
     <button type="button" id="scrollTopBtn" data-action="scroll-top" aria-label="العودة للأعلى" data-lang-aria="aria_scroll_top" class="fixed bottom-6 left-6 z-40 bg-primary text-white w-12 h-12 rounded-full shadow-xl hover:brightness-90 transition flex items-center justify-center transform translate-y-10 print-hide">
         <i class="fas fa-arrow-up"></i>
     </button>
 
     <!-- ═══ PROJECT MODAL ════════════════════════════════════ -->
+    <!-- Credential card (js/credential.js): opened by «تحقق» on a certificate -->
+    <div id="cert-dialog" class="hidden fixed inset-0 z-[150] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 print-hide" data-action="cert-backdrop">
+        <div class="bg-white dark:bg-cardBg w-full max-w-md rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-700 p-6" role="dialog" aria-modal="true" aria-labelledby="cert-dialog-title">
+            <div class="flex items-start justify-between gap-3">
+                <h3 id="cert-dialog-title" class="text-lg font-bold dark:text-white"></h3>
+                <button type="button" data-action="close-cert" aria-label="إغلاق" data-lang-aria="aria_close" class="w-8 h-8 shrink-0 rounded-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 flex items-center justify-center"><i class="fas fa-times text-sm" aria-hidden="true"></i></button>
+            </div>
+            <div id="cert-dialog-body"></div>
+            <a id="cert-dialog-open" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary text-white text-sm font-bold hover:opacity-90"><i class="fas fa-up-right-from-square" aria-hidden="true"></i><span data-lang="cred_open">فتح صفحة التحقق الرسمية</span></a>
+        </div>
+    </div>
+
     <div id="project-modal" class="hidden fixed inset-0 z-[150] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 print-hide" data-action="project-modal-backdrop">
         <div class="bg-white dark:bg-cardBg w-full max-w-2xl rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden" id="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
             <div class="bg-gradient-to-r from-primary to-secondary p-6 text-white relative">
@@ -634,6 +695,24 @@
                         <i class="fas fa-chart-line text-green-500"></i><span id="modal-results-label">النتائج والإنجازات</span>
                     </h4>
                     <p id="modal-results" class="text-gray-600 dark:text-gray-400 text-sm leading-relaxed bg-green-50 dark:bg-green-900/10 p-3 rounded-xl border border-green-100 dark:border-green-800"></p>
+                </div>
+                <!-- Diagrams (js/diagrams.js): network topology with each device's commands, and the process flow -->
+                <div id="modal-topology-block" class="hidden">
+                    <h4 class="font-bold text-sm mb-1 flex items-center gap-2"><i class="fas fa-network-wired text-primary" aria-hidden="true"></i><span data-lang="dg_topology">مخطط الشبكة</span></h4>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-2" data-lang="dg_topology_hint">اضغط أي جهاز لعرض أوامر Cisco IOS التي استُخدمت معه</p>
+                    <div id="modal-topology" class="dg-wrap" dir="ltr"></div>
+                    <div id="modal-cli" class="dg-cli hidden" aria-live="polite">
+                        <div class="flex items-center justify-between gap-2">
+                            <p id="modal-cli-title" class="text-sm font-bold dark:text-white" dir="ltr"></p>
+                            <button type="button" data-action="copy-cli" class="text-xs font-bold px-3 py-1 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"><i class="fas fa-copy" aria-hidden="true"></i> <span data-lang="dg_copy">نسخ</span></button>
+                        </div>
+                        <pre id="modal-cli-code" class="mt-2"></pre>
+                    </div>
+                </div>
+                <div id="modal-process-block" class="hidden">
+                    <h4 class="font-bold text-sm mb-2 flex items-center gap-2"><i class="fas fa-diagram-project text-primary" aria-hidden="true"></i><span data-lang="dg_process">مسار العمل</span></h4>
+                    <div id="modal-process" class="dg-wrap"></div>
+                    <ol id="modal-process-steps" class="sr-only"></ol>
                 </div>
                 <!-- Modal action buttons: GitHub + Live Demo -->
                 <div id="modal-actions" class="flex gap-3 pt-2 border-t border-gray-100 dark:border-gray-700 flex-wrap">

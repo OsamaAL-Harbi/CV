@@ -8,6 +8,7 @@ import { POST_KINDS, postKind } from '../js/post-kinds.js';
 import { DEFAULT_SCROLLBAR, isScrollbar } from '../js/scrollbar.js';
 import { DEFAULT_CURSOR, cursorValues, isCursor } from '../js/cursor.js';
 import { deriveTheme } from '../js/color.js';
+import { processSteps, processSvg, topologySvg } from '../js/diagrams.js';
 
 const SITE_URL = 'https://osamaal-harbi.github.io/CV/';
 const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -16,7 +17,8 @@ const en = v => (v && typeof v === 'object' ? (v.en || v.ar || '') : String(v ??
 const has = (v, lang) => Boolean(v && typeof v === 'object' ? v[lang] : v);
 const https = v => (/^https:\/\/[^\s"<>]+$/.test(String(v || '')) ? String(v) : '');
 const asset = v => (/^[\w\-./]+$/.test(String(v || '')) && !String(v).includes('..') ? String(v) : '');
-const clip = (text, max = 160) => { const s = String(text).replace(/\s+/g, ' ').trim(); return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s; };
+// Meta descriptions: one line, no invisible direction marks (link previews show them as boxes)
+const clip = (text, max = 160) => { const s = String(text).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim(); return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s; };
 const jsonLd = obj => JSON.stringify(obj, null, 2).replace(/</g, '\\u003c');
 const dateText = (d, lang) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return '';
@@ -95,6 +97,20 @@ const kindBadge = (item, lang) => {
 const chips = list => (list || []).map(t => `<span class="text-xs px-3 py-1 bg-blue-50 text-blue-700 rounded-full font-bold" dir="ltr">${esc(t)}</span>`).join('');
 
 // ─── Projects ───
+// The project's diagrams (js/diagrams.js) as static SVG; each device's commands and the process steps as text
+function diagramsBlock(item, lang, h) {
+    const isAr = lang === 'ar';
+    const parts = [];
+    const topo = topologySvg(item.topology, { title: `${isAr ? 'مخطط الشبكة' : 'Network topology'}: ${(isAr ? ar : en)(item.title)}` });
+    if (topo) {
+        const cli = (item.topology.nodes || []).filter(n => n.cli?.length).map(n => `<details class="dg-cli"><summary class="text-sm font-bold cursor-pointer" dir="ltr">${esc(n.id)}${n.label && n.label !== n.id ? ` — ${esc(n.label)}` : ''}</summary><pre>${n.cli.map(c => `${esc(n.id)}# ${esc(c)}`).join('\n')}</pre></details>`).join('');
+        parts.push(`<section><h${h} class="font-bold text-sm mb-2">${isAr ? 'مخطط الشبكة' : 'Network topology'}</h${h}><div class="dg-wrap" dir="ltr">${topo}</div>${cli ? `<p class="text-xs text-gray-500 mt-3">${isAr ? 'الأوامر المستخدمة على كل جهاز:' : 'Commands used on each device:'}</p>${cli}` : ''}</section>`);
+    }
+    const proc = processSvg(item.process, { lang, title: `${isAr ? 'مسار العمل' : 'Process flow'}: ${(isAr ? ar : en)(item.title)}` });
+    if (proc) parts.push(`<section><h${h} class="font-bold text-sm mb-2">${isAr ? 'مسار العمل' : 'Process flow'}</h${h}><div class="dg-wrap">${proc}</div><ol class="sr-only">${processSteps(item.process, lang).map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>`);
+    return parts.join('\n            ');
+}
+
 function projectBlock(item, lang) {
     const L = lang === 'ar'
         ? { tech: 'التقنيات المستخدمة', challenges: 'التحديات', results: 'النتائج والإنجازات', live: 'عرض مباشر', back: 'كل المشاريع' }
@@ -110,6 +126,7 @@ function projectBlock(item, lang) {
             ${item.technologies?.length ? `<section><h${h} class="font-bold text-sm mb-3">${L.tech}</h${h}><div class="flex flex-wrap gap-2">${chips(item.technologies)}</div></section>` : ''}
             ${has(item.details?.challenges, lang) || has(item.details?.challenges, 'ar') ? `<section><h${h} class="font-bold text-sm mb-2">${L.challenges}</h${h}><p class="text-gray-600 text-sm leading-relaxed bg-yellow-50 p-3 rounded-xl border border-yellow-100">${text(item.details.challenges)}</p></section>` : ''}
             ${has(item.details?.results, lang) || has(item.details?.results, 'ar') ? `<section><h${h} class="font-bold text-sm mb-2">${L.results}</h${h}><p class="text-gray-600 text-sm leading-relaxed bg-green-50 p-3 rounded-xl border border-green-100">${text(item.details.results)}</p></section>` : ''}
+            ${diagramsBlock(item, lang, h)}
             ${link || live ? `<p class="flex flex-wrap gap-3 pt-2">${link ? `<a href="${esc(link)}" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-bold">GitHub</a>` : ''}${live ? `<a href="${esc(live)}" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold">${L.live}</a>` : ''}</p>` : ''}
             <p><a href="../#portfolio" class="text-sm font-bold text-primary hover:underline">${L.back}</a></p>
         </article>`;

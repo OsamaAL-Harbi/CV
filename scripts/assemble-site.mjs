@@ -101,6 +101,16 @@ export function applyCursorStyle(html, data) {
     return setMeta(html, 'id="site-cursor"', style).replace(/(<html\b[^>]*\bdata-cursor=")[^"]*(")/, `$1${style}$2`);
 }
 
+// The owner's assistant proxy (admin → المساعد, data.json → assistant): the only extra host the page may call,
+// added to connect-src of the Content-Security-Policy. Nothing changes in local mode or without a valid https URL.
+export function applyAssistantCsp(html, data) {
+    const a = data?.assistant;
+    if (a?.mode !== 'gemini') return html;
+    let origin;
+    try { const url = new URL(String(a.endpoint || '')); if (url.protocol !== 'https:' || url.username || url.password) return html; origin = url.origin; } catch { return html; }
+    return html.replace(/(<meta http-equiv="Content-Security-Policy" content="[^"]*?connect-src )([^;"]*)/, (all, head, list) => (list.split(/\s+/).includes(origin) ? all : `${head}${list} ${origin}`));
+}
+
 export function touchSitemap(xml, date = new Date().toISOString().slice(0, 10)) {
     return xml.replace(/<lastmod>[^<]*<\/lastmod>/g, `<lastmod>${date}</lastmod>`);
 }
@@ -117,7 +127,7 @@ async function main() {
     const data = JSON.parse(await readFile(join(ROOT, 'data.json'), 'utf8'));
     const index = join(dest, 'index.html');
     const html = await readFile(index, 'utf8');
-    const steps = [applySeo, applyProfileImage, applyJsonLd, applyVerification, prerenderContent, applyFonts, applyScrollbarStyle, applyMotionLevel, applyCursorStyle];
+    const steps = [applySeo, applyProfileImage, applyJsonLd, applyVerification, prerenderContent, applyFonts, applyScrollbarStyle, applyMotionLevel, applyCursorStyle, applyAssistantCsp];
     const early = await readFile(join(ROOT, 'js/early.js'), 'utf8');
     const seoHtml = inlineEarlyScript(linkEnglishPage(steps.reduce((out, step) => step(out, data), html)), early);
     if (seoHtml !== html) { await writeFile(index, seoHtml); console.log('seo   index.html meta tags, JSON-LD, CV content, fonts and inlined early.js'); }

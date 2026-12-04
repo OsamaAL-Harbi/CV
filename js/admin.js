@@ -3,6 +3,7 @@
 import { SESSION_KEYS, state } from './state.js';
 import { local, session } from './storage.js';
 import { escapeHTML, loadVendor, setDeepValue, showToast, skillLevel, youtubeId } from './utils.js';
+import { NODE_TYPES, parseProcess, parseTopology, serializeProcess, serializeTopology } from './diagrams.js';
 import { renderAll } from './render.js';
 import { closeDialog, openDialog } from './modal.js';
 import { DEFAULT_THEME, PRESETS, applyTheme, harmonies, isHex, syncSiteTheme } from './color.js';
@@ -661,6 +662,15 @@ async function manageProjectItem(index = null, draft = null) {
                 Swal.showValidationMessage(state.currentLang === 'ar' ? 'يرجى إدخال عنوان المشروع' : 'Please enter a project title');
                 return false;
             }
+            // Diagrams: a typing mistake blocks saving with the line number; while uploading an image it is kept as it was
+            const diagram = (id, parse, before) => {
+                try { return parse(document.getElementById(id)?.value || '') || undefined; } catch (err) {
+                    if (validate) { Swal.showValidationMessage(`${id === 'pj-topology' ? 'مخطط الشبكة' : 'مسار العمل'} — ${err.message}`); throw err; }
+                    return before;
+                }
+            };
+            let topology, process;
+            try { topology = diagram('pj-topology', parseTopology, item.topology); process = diagram('pj-process', parseProcess, item.process); } catch { return false; }
             const rawTech = document.getElementById('pj-tech')?.value || '';
             const techs   = rawTech.split(',').map(t => t.trim()).filter(Boolean);
             return {
@@ -673,6 +683,7 @@ async function manageProjectItem(index = null, draft = null) {
                 link:    document.getElementById('pj-link')?.value.trim() || '#',
                 liveUrl: document.getElementById('pj-live')?.value.trim() || '',
                 image:   document.getElementById('pj-image')?.value.trim() || '',
+                topology, process,
                 details: {
                     challenges: {
                         ar: document.getElementById('pj-chal-ar')?.value.trim() || '',
@@ -767,6 +778,15 @@ async function manageProjectItem(index = null, draft = null) {
               <input id="pj-live" class="swal2-input m-0 w-full" value="${escapeHTML(item.liveUrl || '')}" dir="ltr" placeholder="https://...">
             </div>
           </div>
+
+          <!-- Diagrams (js/diagrams.js): a few lines of text each, drawn on the project dialog and page -->
+          <details class="rounded-xl border border-gray-200 p-3" ${item.topology || item.process ? 'open' : ''}>
+            <summary class="text-sm font-bold cursor-pointer">مخطط الشبكة ومسار العمل (اختياري)</summary>
+            <label class="block text-xs mt-3 mb-1 text-gray-500" for="pj-topology">مخطط الشبكة — جهاز في كل سطر: <span dir="ltr" class="font-mono">id | type | label | cmd; cmd | col,row</span> ورابط في كل سطر: <span dir="ltr" class="font-mono">R1 -- SW1 | label</span> (<span dir="ltr" class="font-mono">==</span> لرابط مجمّع). الأنواع: <span dir="ltr" class="font-mono">${NODE_TYPES.join(' ')}</span></label>
+            <textarea id="pj-topology" class="swal2-textarea m-0 w-full h-40 font-mono text-xs text-left" dir="ltr" placeholder="R1 | router | R1 · Core | show ip route; show ip ospf neighbor\nSW1 | switch | SW1 | show vlan brief\nR1 -- SW1 | 802.1Q trunk">${escapeHTML(serializeTopology(item.topology))}</textarea>
+            <label class="block text-xs mt-3 mb-1 text-gray-500" for="pj-process">مسار العمل — خطوة في كل سطر: <span dir="ltr" class="font-mono">id | start/task/gateway/end | عربي | English</span> ومسار اختياري: <span dir="ltr" class="font-mono">s5 -> s4 | لا | No</span> (دون مسارات تتتابع الخطوات بالترتيب)</label>
+            <textarea id="pj-process" class="swal2-textarea m-0 w-full h-32 font-mono text-xs text-left" dir="ltr" placeholder="s1 | start | تنبيه | Alert\ns2 | task | فتح تذكرة | Open a ticket\ns3 | end | إغلاق | Closed">${escapeHTML(serializeProcess(item.process))}</textarea>
+          </details>
 
         </div>`,
         width: '760px',

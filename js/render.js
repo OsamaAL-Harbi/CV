@@ -306,7 +306,7 @@ function renderVolunteerItem(item) {
 // A Credly badge page (https://www.credly.com/badges/<id>); anything else is ignored
 const credlyUrl = value => (/^https:\/\/(?:www\.)?credly\.com\/badges\/[\w-]+(?:\/[\w-]+)?\/?$/i.test(String(value || '').trim()) ? String(value).trim() : '');
 
-function renderCertItem(item) {
+function renderCertItem(item, index) {
     const earned = isEarned(item);
     const badge = earned ? credlyUrl(item.badge) : '';
     const verify = earned ? (safeUrl(item.url) || badge) : '';
@@ -326,10 +326,13 @@ function renderCertItem(item) {
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${escapeHTML(t(item.issuer))}${item.credential ? ` · <span dir="ltr" class="font-mono">${escapeHTML(item.credential)}</span>` : ''}</p>
             ${date ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">${earned ? '' : `${escapeHTML(ui('cert_target'))}: `}${escapeHTML(date)}</p>` : ''}
         </div>
-        ${verify ? `<a href="${escapeHTML(verify)}" target="_blank" rel="noopener noreferrer"
+        ${verify ? `<a href="${escapeHTML(verify)}" target="_blank" rel="noopener noreferrer" data-action="verify-cert" data-index="${index}" aria-haspopup="dialog"
                       class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/40 text-xs font-bold text-primary hover:bg-primary hover:text-white transition print-hide"
                       aria-label="${escapeHTML(`${ui('cert_verify')}: ${t(item.name)}`)}">
-                      <i class="fas fa-shield-alt" aria-hidden="true"></i><span>${escapeHTML(ui('cert_verify'))}</span></a>` : ''}
+                      <i class="fas fa-shield-alt" aria-hidden="true"></i><span>${escapeHTML(ui('cert_verify'))}</span></a>`
+            : earned && item.credential ? `<button type="button" data-action="verify-cert" data-index="${index}" aria-haspopup="dialog"
+                      class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-600 text-xs font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition print-hide"
+                      aria-label="${escapeHTML(`${ui('cred_details')}: ${t(item.name)}`)}"><i class="fas fa-id-card" aria-hidden="true"></i><span>${escapeHTML(ui('cred_details'))}</span></button>` : ''}
         ${badge && badge !== verify ? `<a href="${escapeHTML(badge)}" target="_blank" rel="noopener noreferrer"
                       class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-300 text-xs font-bold text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition print-hide"
                       aria-label="${escapeHTML(`${ui('cert_credly')}: ${t(item.name)}`)}"><i class="fas fa-medal" aria-hidden="true"></i><span>Credly</span></a>` : ''}`;
