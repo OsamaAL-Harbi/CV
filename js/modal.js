@@ -1,7 +1,8 @@
 // Dialogs (project details, command palette, admin login): open/close, focus trap and focus restore,
 // plus the project modal content.
 import { state } from './state.js';
-import { escapeHTML, imageSrc, safeUrl, track } from './utils.js';
+import { escapeHTML, imageSrc, safeUrl, showToast, track } from './utils.js';
+import { processSteps, processSvg, topologySvg } from './diagrams.js';
 import { t, ui } from './i18n.js';
 import { projectPages, projectPath } from './pages.js';
 import { toggleMobileMenu } from './router.js';
@@ -86,6 +87,8 @@ export function openProjectModal(index) {
         document.getElementById(`modal-${name}-block`).style.display = text ? 'block' : 'none';
     });
 
+    renderDiagrams(item);
+
     const githubLink = document.getElementById('modal-github-link');
     const link = safeUrl(item.link);
     if (link) { githubLink.href = link; githubLink.style.display = 'inline-flex'; }
@@ -109,11 +112,52 @@ export function openProjectModal(index) {
     });
 }
 
+// Topology and process of the project (js/diagrams.js); a device with commands opens them below the drawing
+function renderDiagrams(item) {
+    const ar = state.currentLang === 'ar';
+    const topo = document.getElementById('modal-topology');
+    document.getElementById('modal-cli').classList.add('hidden');
+    const topoSvg = topologySvg(item.topology, { title: `${ar ? 'مخطط الشبكة' : 'Network topology'}: ${t(item.title)}` });
+    topo.innerHTML = topoSvg;
+    topo.dataset.index = document.getElementById('project-modal').dataset.index;
+    document.getElementById('modal-topology-block').classList.toggle('hidden', !topoSvg);
+    const procSvg = processSvg(item.process, { lang: state.currentLang, title: `${ar ? 'مسار العمل' : 'Process'}: ${t(item.title)}` });
+    document.getElementById('modal-process').innerHTML = procSvg;
+    document.getElementById('modal-process-steps').innerHTML = processSteps(item.process, state.currentLang).map(s => `<li>${escapeHTML(s)}</li>`).join('');
+    document.getElementById('modal-process-block').classList.toggle('hidden', !procSvg);
+}
+
+export function showNodeCli(node) {
+    const item = (state.appData.projects || [])[Number(document.getElementById('project-modal').dataset.index)];
+    const device = item?.topology?.nodes?.find(n => n.id === node.dataset.node);
+    if (!device?.cli?.length) return;
+    document.querySelectorAll('#modal-topology .dg-node').forEach(n => n.classList.toggle('is-active', n === node));
+    document.getElementById('modal-cli-title').textContent = `${device.id}${device.label && device.label !== device.id ? ` — ${device.label}` : ''}`;
+    document.getElementById('modal-cli-code').textContent = device.cli.map(c => `${device.id}# ${c}`).join('\n');
+    document.getElementById('modal-cli').classList.remove('hidden');
+}
+
+export function copyNodeCli() {
+    const text = document.getElementById('modal-cli-code').textContent.replace(/^[\w.-]+# /gm, '');
+    navigator.clipboard?.writeText(text).then(() => showToast(ui('dg_copied'), 'success')).catch(() => {});
+}
+
+export function setupDiagrams() {
+    const box = document.getElementById('modal-topology');
+    if (!box) return;
+    box.addEventListener('click', e => { const n = e.target.closest('.dg-node--cli'); if (n) showNodeCli(n); });
+    box.addEventListener('keydown', e => {
+        const n = e.target.closest('.dg-node--cli');
+        if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showNodeCli(n); }
+    });
+}
+
 export function closeProjectModal() {
     closeDialog(document.getElementById('project-modal'));
 }
 
 export function setupModal() {
+    setupDiagrams();
     document.addEventListener('keydown', e => {
         if (e.key === 'Tab') trapFocus(e);
         if (e.key !== 'Escape') return;

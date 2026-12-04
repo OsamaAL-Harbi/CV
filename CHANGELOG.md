@@ -2,6 +2,39 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.15.0] — 2026-12-04
+
+### Added
+- **Job matcher** (resume page, `js/matcher.js`, `js/lexicon.js`, `js/job-match.js`):
+  - paste a job ad (Arabic or English) and the page finds the skills, tools and certificates it asks for, from a list of about 95 terms with their Arabic and English names;
+  - it compares them with the visible CV: a score in a ring, Jaccard similarity, and three lists (in the CV, being learned, to develop);
+  - a credential such as CCNA counts only from an earned certificate, and hidden items don't count;
+  - it all runs in the browser: the ad is never sent anywhere, and only the score goes to analytics.
+- **Portfolio assistant** (`js/assistant.js`, `js/chat.js`):
+  - a floating chat that answers from `data.json` only, in the language of the question: contact, availability, experience, education, certificates, projects, languages, and "does he know X?" with the evidence;
+  - the conversation lasts until the tab is closed (sessionStorage), and Escape closes it.
+- **Optional Gemini mode** (admin → tools → «المساعد», `worker/ai-proxy.js`, `worker/README.md`):
+  - answers come through a Cloudflare Worker the owner deploys, with the Gemini key kept as a Worker secret and never in the site;
+  - the Worker checks the origin, rate-limits by IP, limits the question size, and sends Gemini only the public CV;
+  - the deploy adds the Worker's address to the CSP `connect-src`, and any failure falls back to the local answers.
+- **Lab diagrams** (`js/diagrams.js`, admin → project → «المخططات»):
+  - a network topology per project, where clicking or pressing Enter on a device shows its CLI commands with a copy button;
+  - a process flow per project (start, task, decision, end; mirrored in Arabic);
+  - both are written as short text in admin, with errors that name the line, and drawn as SVG by the site itself (no library, no inline styles, so the CSP is unchanged);
+  - they also appear on the static project pages, with each device's commands in a collapsible list;
+  - the OSPF, VLAN/STP/EtherChannel and Monitoring & Ticketing labs come with diagrams.
+- **Credential card**: «تحقق» on a certificate opens a card with the issuer, date and credential ID (copyable), and a green «موثّقة عبر …» badge when the link is on a known issuing platform (Coursera, Credly, Cisco, Microsoft Learn and others). Ctrl/⌘-click still opens the link directly. An earned certificate with only an ID gets a «التفاصيل» button.
+- **Offline first** (`js/offline.js`):
+  - `data.json`, `github.json` and `status.json` are served from the saved copy and refreshed in the background, and the page redraws when the new copy differs;
+  - fonts, icons and images are served from the cache first;
+  - the CV PDFs are kept for offline downloads;
+  - a bar shows while the connection is down, and a toast when it is back.
+- The matcher and the chat button can be hidden from admin like any section.
+- **HTMLHint** (dev only, 1.9.2): CI checks the HTML of every published page (`npm run lint:html`, `.htmlhintrc`).
+
+### Changed
+- Service worker cache v16, with a separate cache for the CV files.
+
 ## [4.14.0] — 2026-11-20
 
 ### Added

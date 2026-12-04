@@ -48,6 +48,9 @@ jobs:
       - name: Lighthouse CI (mobile, median of 3 runs, every category >= 90)
         run: npx lhci autorun
 
+      - name: HTML of every published page is well-formed (HTMLHint on the built site)
+        run: npm run lint:html
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

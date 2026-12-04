@@ -5,7 +5,7 @@ import { toggleLanguage } from './i18n.js';
 import { toggleMobileMenu } from './router.js';
 import { playIntroVideo, setPostFilter, setProjectFilter, setSkillTab } from './render.js';
 import { goToTimelineItem, setTimelineFilter } from './timeline.js';
-import { closeDialog, closeProjectModal, openProjectModal } from './modal.js';
+import { closeDialog, closeProjectModal, copyNodeCli, openProjectModal } from './modal.js';
 import { closeCmdPalette, contactAction, copySummary, shareSummaryWhatsApp, downloadQrPng, downloadVCard, filterCmd, openCmdPalette, runCommand, sendMailto, shareProfile, triggerPrint, updateCharCounter } from './ui.js';
 
 // Admin code is only downloaded when an admin action is used.
@@ -23,6 +23,10 @@ const ACTIONS = {
     'skip-to-content':       skipToContent,
     'play-intro':            () => playIntroVideo(),
     'post-filter':           el => setPostFilter(el.dataset.filter),
+    'match-job':             () => import('./job-match.js').then(m => m.analyzeJob()),
+    'clear-job':             () => import('./job-match.js').then(m => m.clearJob()),
+    'toggle-chat':           () => import('./chat.js').then(m => m.toggleChat()),
+    'chat-reset':            () => import('./chat.js').then(m => m.resetChat()),
     'copy-summary':          () => copySummary(),
     'share-summary':         () => shareSummaryWhatsApp(),
     'toggle-language':       () => toggleLanguage(),
@@ -37,7 +41,13 @@ const ACTIONS = {
     'timeline-filter':       el => setTimelineFilter(el.dataset.filter),
     'timeline-go':           el => goToTimelineItem(el.dataset.type, el.dataset.index),
     'open-project':          el => openProjectModal(Number(el.dataset.index)),
+    // Ctrl/⌘/Shift-click and middle-click keep opening the verification page directly
+    'verify-cert':           (el, e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button > 0) return; e.preventDefault(); return import('./credential.js').then(m => m.openCredential(Number(el.dataset.index))); },
+    'copy-credential':       el => import('./credential.js').then(m => m.copyCredential(el.dataset.id)),
+    'close-cert':            () => import('./credential.js').then(m => m.closeCredential()),
+    'cert-backdrop':         (el, e) => { if (e.target === el) return import('./credential.js').then(m => m.closeCredential()); },
     'close-project-modal':   () => closeProjectModal(),
+    'copy-cli':              () => copyNodeCli(),
     'project-modal-backdrop': (el, e) => { if (e.target === el) closeProjectModal(); },
     'run-command':           el => runCommand(Number(el.dataset.index)),
     'open-cmd':              () => openCmdPalette(),

@@ -425,7 +425,8 @@ export const HIDEABLE = {
     workshops: 'ورش العمل', languages: 'اللغات', projects: 'المشاريع', stats: 'الأرقام في الرئيسية',
     github: 'قسم GitHub', status: 'مراقبة الأنظمة', whatsapp: 'بطاقة واتساب', vcard: 'حفظ جهة الاتصال',
     testimonials: 'التوصيات', blog: 'المقالات', timeline: 'المسيرة (الخط الزمني)', qr: 'رمز QR',
-    highlights: 'إنجازات بالأرقام', readiness: 'جاهزيتي للعمل', summary: 'ملخص للتوظيف'
+    highlights: 'إنجازات بالأرقام', readiness: 'جاهزيتي للعمل', summary: 'ملخص للتوظيف',
+    matcher: 'مطابقة الوصف الوظيفي', assistant: 'المساعد (زر المحادثة)'
 };
 
 async function manageVisibility() {
@@ -784,6 +785,44 @@ async function manageSkillsStyle() {
     showToast('تم تطبيق طريقة عرض المهارات — اضغط «حفظ» لنشرها ✅', 'success');
 }
 
+// ─── Portfolio assistant: local answers from data.json, or the owner's own Gemini proxy (worker/ai-proxy.js) ───
+async function manageAssistant() {
+    await loadVendor('swal');
+    const current = state.appData.assistant || {};
+    const { value } = await Swal.fire({
+        title: 'المساعد (زر المحادثة)',
+        width: '680px',
+        html: `<div class="text-right space-y-3" dir="rtl">
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-gray-50">
+                <input type="radio" name="ai-mode" value="local" class="w-4 h-4 mt-1 shrink-0" ${current.mode !== 'gemini' ? 'checked' : ''}>
+                <span><span class="block text-sm font-bold">محلي (الافتراضي)</span><span class="block text-xs text-gray-500 mt-0.5">يجيب من بيانات الموقع فقط في متصفح الزائر: بلا مفتاح ولا خادم ولا تكلفة، ولا يخرج السؤال من الجهاز.</span></span>
+            </label>
+            <label class="flex items-start gap-3 p-3 rounded-xl border border-gray-200 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-gray-50">
+                <input type="radio" name="ai-mode" value="gemini" class="w-4 h-4 mt-1 shrink-0" ${current.mode === 'gemini' ? 'checked' : ''}>
+                <span><span class="block text-sm font-bold">Google Gemini عبر خادمك الوسيط</span><span class="block text-xs text-gray-500 mt-0.5">إجابات أكثر مرونة. يحتاج نشر الملف <span dir="ltr" class="font-mono">worker/ai-proxy.js</span> على Cloudflare Workers مع مفتاح Gemini كسرّ هناك (الخطوات في <span dir="ltr" class="font-mono">worker/README.md</span>). لا يوضع المفتاح في الموقع أبداً. إن تعطّل الخادم يجيب المساعد المحلي.</span></span>
+            </label>
+            <div><label class="block text-xs mb-1 text-gray-500" for="ai-endpoint">رابط الخادم الوسيط (https://…workers.dev)</label>
+                <input id="ai-endpoint" class="swal2-input m-0 w-full" dir="ltr" value="${escapeHTML(current.endpoint || '')}" placeholder="https://cv-assistant.example.workers.dev"></div>
+            <p class="text-xs text-gray-500">بعد الحفظ ينشر الموقع نفسه ويسمح سياسة أمان المحتوى (CSP) بالاتصال بهذا الرابط وحده. لإخفاء زر المحادثة: أدوات ← إظهار وإخفاء الأقسام.</p>
+        </div>`,
+        showCancelButton: true, confirmButtonText: 'تطبيق', cancelButtonText: 'إلغاء', focusConfirm: false,
+        preConfirm: () => {
+            const mode = document.querySelector('input[name="ai-mode"]:checked')?.value || 'local';
+            const endpoint = document.getElementById('ai-endpoint').value.trim();
+            if (mode === 'gemini' && !/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s"<>]*)?$/i.test(endpoint)) {
+                Swal.showValidationMessage('رابط الخادم الوسيط يبدأ بـ https://');
+                return false;
+            }
+            return { mode, endpoint };
+        }
+    });
+    if (!value) return;
+    if (value.mode === 'gemini') state.appData.assistant = { mode: 'gemini', endpoint: value.endpoint };
+    else if (value.endpoint) state.appData.assistant = { mode: 'local', endpoint: value.endpoint };
+    else delete state.appData.assistant;
+    showToast('تم التطبيق — اضغط «حفظ» لنشره ✅', 'success');
+}
+
 // ─── Motion level: lively / subtle / off, applied live; «replay» plays the hero entrance again ───
 async function manageMotion() {
     await loadVendor('swal');
@@ -914,6 +953,7 @@ const TOOLS = [
     { action: 'manage-cv-versions',  icon: 'fa-copy',        label: 'نسخ السيرة الذاتية',   run: manageCvVersions },
     { action: 'manage-skills-style', icon: 'fa-chart-bar',   label: 'عرض المهارات',         run: manageSkillsStyle },
     { action: 'manage-cursor',       icon: 'fa-mouse-pointer', label: 'مؤشر الفأرة',         run: manageCursor },
+    { action: 'manage-assistant',    icon: 'fa-robot',       label: 'المساعد (المحادثة)',    run: manageAssistant },
     { action: 'manage-seo',          icon: 'fa-magnifying-glass', label: 'SEO والمشاركة',   run: manageSeo },
     { action: 'upload-photo',        icon: 'fa-camera',      label: 'رفع الصورة الشخصية',   run: uploadProfilePhoto },
     { action: 'open-checker',        icon: 'fa-list-check',  label: 'مدقق المحتوى والترجمة', run: openChecker },
