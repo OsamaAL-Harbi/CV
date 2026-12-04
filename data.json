@@ -1249,5 +1249,11 @@
       ]
     }
   ],
-  "skillsStyle": "levels"
+  "skillsStyle": "levels",
+  "visibility": {
+    "sections": [
+      "matcher",
+      "assistant"
+    ]
+  }
 }
