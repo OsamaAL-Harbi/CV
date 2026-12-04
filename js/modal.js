@@ -2,7 +2,6 @@
 // plus the project modal content.
 import { state } from './state.js';
 import { escapeHTML, imageSrc, safeUrl, showToast, track } from './utils.js';
-import { processSteps, processSvg, topologySvg } from './diagrams.js';
 import { t, ui } from './i18n.js';
 import { projectPages, projectPath } from './pages.js';
 import { toggleMobileMenu } from './router.js';
@@ -112,19 +111,29 @@ export function openProjectModal(index) {
     });
 }
 
-// Topology and process of the project (js/diagrams.js); a device with commands opens them below the drawing
-function renderDiagrams(item) {
+// Topology and process of the project (js/diagrams.js, loaded the first time a project has one);
+// a device with commands opens them below the drawing
+async function renderDiagrams(item) {
+    const modal = document.getElementById('project-modal');
+    const index = modal.dataset.index;
+    const topoBlock = document.getElementById('modal-topology-block');
+    const procBlock = document.getElementById('modal-process-block');
+    document.getElementById('modal-cli').classList.add('hidden');
+    topoBlock.classList.add('hidden');
+    procBlock.classList.add('hidden');
+    if (!item.topology && !item.process) return;
+    const { processSteps, processSvg, topologySvg } = await import('./diagrams.js');
+    if (modal.dataset.index !== index) return;                    // another project was opened meanwhile
     const ar = state.currentLang === 'ar';
     const topo = document.getElementById('modal-topology');
-    document.getElementById('modal-cli').classList.add('hidden');
     const topoSvg = topologySvg(item.topology, { title: `${ar ? 'مخطط الشبكة' : 'Network topology'}: ${t(item.title)}` });
     topo.innerHTML = topoSvg;
-    topo.dataset.index = document.getElementById('project-modal').dataset.index;
-    document.getElementById('modal-topology-block').classList.toggle('hidden', !topoSvg);
+    topo.dataset.index = index;
+    topoBlock.classList.toggle('hidden', !topoSvg);
     const procSvg = processSvg(item.process, { lang: state.currentLang, title: `${ar ? 'مسار العمل' : 'Process'}: ${t(item.title)}` });
     document.getElementById('modal-process').innerHTML = procSvg;
     document.getElementById('modal-process-steps').innerHTML = processSteps(item.process, state.currentLang).map(s => `<li>${escapeHTML(s)}</li>`).join('');
-    document.getElementById('modal-process-block').classList.toggle('hidden', !procSvg);
+    procBlock.classList.toggle('hidden', !procSvg);
 }
 
 export function showNodeCli(node) {
