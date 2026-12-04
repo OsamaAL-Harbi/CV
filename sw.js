@@ -106,8 +106,8 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.action === 'skipWaiting') self.skipWaiting();
-  // The page lists the CV files (data.json → profile.cv, cvVersions) to keep for offline downloads
-  if (event.data && event.data.action === 'cache-docs' && Array.isArray(event.data.urls)) event.waitUntil(cacheDocs(event.data.urls));
+  // The page asks for the CV files to be kept for offline downloads; the list comes from data.json, not the message
+  if (event.data && event.data.action === 'cache-docs') event.waitUntil(cacheDocs());
 });
 
 // Path relative to the worker scope, e.g. "data.json" for /CV/data.json
@@ -116,17 +116,23 @@ function scopePath(url) {
   return url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
 }
 
-async function cacheDocs(urls) {
+// CV files in this repo listed in data.json (profile.cv, cvVersions[].file): PDFs only, no "..", at most 10
+const LOCAL_PDF = /^(?!.*\.\.)[\w-]+(?:\/[\w.-]+)*\.pdf$/i;
+async function cacheDocs() {
+  let data;
+  try {
+    const res = (await matchFreshest(new Request('./data.json'))) || (await fetch('./data.json'));
+    data = await res.json();
+  } catch { return; }   // no copy and no network: next time
+  const files = [data?.profile?.cv, ...(Array.isArray(data?.cvVersions) ? data.cvVersions.map((v) => v?.file) : [])]
+    .filter((f) => typeof f === 'string' && LOCAL_PDF.test(f));
+  const wanted = [...new Set(files.map((f) => new URL(f, self.registration.scope).href))].slice(0, 10);
   const cache = await caches.open(DOCS_CACHE);
-  const wanted = urls
-    .map((u) => { try { return new URL(u, self.registration.scope); } catch { return null; } })
-    .filter((u) => u && u.origin === self.location.origin && /\.pdf$/i.test(u.pathname))
-    .slice(0, 10);
-  const keep = new Set(wanted.map((u) => u.href));
+  const keep = new Set(wanted);
   for (const key of await cache.keys()) if (!keep.has(key.url)) await cache.delete(key);   // files no longer listed
-  await Promise.all(wanted.map(async (u) => {
-    if (await cache.match(u.href)) return;
-    try { const res = await fetch(u.href); if (res.ok) await cache.put(u.href, res); } catch { /* offline now: next time */ }
+  await Promise.all(wanted.map(async (href) => {
+    if (await cache.match(href)) return;
+    try { const res = await fetch(href); if (res.ok) await cache.put(href, res); } catch { /* offline now: next time */ }
   }));
 }
 

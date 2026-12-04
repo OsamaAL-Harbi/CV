@@ -155,7 +155,7 @@ export function topologySvg(topo, { title = '' } = {}) {
     }).join('');
     const devices = nodes.map(n => {
         const { x, y } = at[n.id];
-        const sub = String(n.label || '').replace(new RegExp(`^${n.id.replace(/[.-]/g, '\\$&')}\\s*[·:—-]\\s*`), '');   // "R1 · Core" → "Core" under the name R1
+        const sub = String(n.label || '').replace(new RegExp(`^${n.id.replace(/[\\^$.*+?()[\]{}|\/-]/g, '\\$&')}\\s*[·:—-]\\s*`), '');   // "R1 · Core" → "Core" under the name R1
         const name = wrap(sub, 18, 2);
         return `<g class="dg-node${n.cli?.length ? ' dg-node--cli' : ''}" data-node="${esc(n.id)}"${n.cli?.length ? ` tabindex="0" role="button" aria-label="${esc(`${n.label || n.id}: CLI`)}"` : ''} transform="translate(${x} ${y})">
             <title>${esc(n.label || n.id)}</title><rect x="-46" y="-26" width="92" height="${n.label && n.label !== n.id ? 96 : 72}" class="dg-hit"/>${GLYPH[n.type] || GLYPH.pc}

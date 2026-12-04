@@ -1,7 +1,8 @@
 // Offline helpers for the page side of sw.js:
 // - a bar while the connection is down ("you are browsing a saved copy"), and a toast when it is back;
 // - "content-updated" messages from the worker (a newer data.json than the saved copy just shown);
-// - the CV files to keep for offline downloads (data.json → profile.cv and cvVersions, PDFs in this repo).
+// - keeping the CV files for offline downloads (the worker reads the list from data.json: profile.cv and
+//   cvVersions, PDFs in this repo).
 import { showToast } from './utils.js';
 import { ui } from './i18n.js';
 
@@ -13,11 +14,10 @@ export function cvFiles(data) {
 
 export async function cacheCvFiles(data) {
     if (!('serviceWorker' in navigator)) return;
-    const urls = cvFiles(data);
-    if (!urls.length) return;
+    if (!cvFiles(data).length) return;
     try {
         const reg = await navigator.serviceWorker.ready;
-        reg.active?.postMessage({ action: 'cache-docs', urls });
+        reg.active?.postMessage({ action: 'cache-docs' });
     } catch { /* no worker (private mode, file://): nothing to keep */ }
 }
 
