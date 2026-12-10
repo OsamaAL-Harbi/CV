@@ -47,6 +47,7 @@ export function renderAll() {
     applySectionVisibility();
     renderProfile();
     renderAvailability();
+    renderRecruiterLink();
     renderStats();
     renderSection('experience',   state.appData.experience   || [], renderExperienceItem,  WC.experience);
     renderSection('education',    state.appData.education    || [], renderEducationItem,   WC.education);
@@ -182,6 +183,12 @@ function renderWhatsApp(p) {
     card.setAttribute('aria-label', `WhatsApp: ${formatPhone(p.phone)}`);
     const num = document.getElementById('contact-whatsapp-number');
     if (num) num.textContent = formatPhone(p.phone);
+}
+
+// One-page profile for recruiters (hire.html / hire-en.html, written at deploy) in the page's language
+function renderRecruiterLink() {
+    const link = document.getElementById('recruiter-page');
+    if (link) link.setAttribute('href', state.currentLang === 'en' ? 'hire-en.html' : 'hire.html');
 }
 
 // ─── "Open to work" badge ─────────────────────────────

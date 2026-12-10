@@ -259,7 +259,7 @@ test('sitePages: project and article pages with their own meta, JSON-LD and site
         posts: [{ title: { ar: 'مقال', en: 'Post' }, summary: { ar: 'ملخص' }, body: { ar: '## قسم\nنص', en: 'Text' }, date: '2026-10-01', tags: ['شبكات'] }]
     };
     const pages = sitePages(data);
-    assert.deepEqual(pages.map(p => p.path), ['projects/system.html', 'blog/index.html', 'blog/post.html']);
+    assert.deepEqual(pages.map(p => p.path), ['projects/system.html', 'blog/index.html', 'blog/post.html', 'hire.html', 'hire-en.html', 'privacy.html']);
     const project = pages[0].html;
     assert.match(project, /<title>نظام &lt;x&gt; \| أسامة<\/title>/);
     assert.match(project, /<link rel="canonical" href="https:\/\/osamaal-harbi.github.io\/CV\/projects\/system.html">/);
@@ -276,7 +276,7 @@ test('sitePages: project and article pages with their own meta, JSON-LD and site
     const xml = addToSitemap('<urlset>\n</urlset>', pages, '2026-10-11');
     assert.match(xml, /<loc>https:\/\/osamaal-harbi.github.io\/CV\/projects\/system.html<\/loc>\s*<lastmod>2026-10-11<\/lastmod>/);
     assert.match(xml, /<loc>https:\/\/osamaal-harbi.github.io\/CV\/blog\/post.html<\/loc>\s*<lastmod>2026-10-01<\/lastmod>/);
-    assert.equal(sitePages({}).length, 0);
+    assert.deepEqual(sitePages({}).map(p => p.path), ['hire.html', 'hire-en.html', 'privacy.html']);   // always written
 });
 
 test('inlineEarlyScript: inlines js/early.js and allows exactly it by hash in the CSP', async () => {

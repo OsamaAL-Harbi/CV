@@ -10,8 +10,17 @@ const MIRROR = process.env.CDN_MIRROR_DIR;
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
 
 export const test = base.extend({
-    context: async ({ context }, use) => {
+    // The analytics consent choice already saved when a test starts ('denied' keeps the consent bar out of the
+    // way); the consent tests use test.use({ consent: null }) to start with no choice.
+    consent: ['denied', { option: true }],
+
+    context: async ({ context, consent }, use) => {
         await context.route(ANALYTICS, route => route.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+        if (consent) {
+            await context.addInitScript(value => {
+                try { if (localStorage.getItem('analytics_consent') === null) localStorage.setItem('analytics_consent', value); } catch { /* storage blocked */ }
+            }, consent);
+        }
         if (MIRROR) {
             await context.route(/^https:\/\/cdn\.jsdelivr\.net\/npm\//, async route => {
                 const path = decodeURIComponent(new URL(route.request().url()).pathname.slice('/npm/'.length));

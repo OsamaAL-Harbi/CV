@@ -1,7 +1,8 @@
 // UI actions: one delegated listener dispatches data-action attributes (no inline handlers, CSP-safe).
 import { state } from './state.js';
 import { showToast, track } from './utils.js';
-import { toggleLanguage } from './i18n.js';
+import { toggleLanguage, ui } from './i18n.js';
+import { local } from './storage.js';
 import { toggleMobileMenu } from './router.js';
 import { playIntroVideo, setPostFilter, setProjectFilter, setSkillTab } from './render.js';
 import { goToTimelineItem, setTimelineFilter } from './timeline.js';
@@ -10,6 +11,27 @@ import { closeCmdPalette, contactAction, copySummary, shareSummaryWhatsApp, down
 
 // Admin code is only downloaded when an admin action is used.
 const admin = (name, ...args) => import('./admin.js').then(m => m[name](...args));
+
+// Analytics consent (js/analytics.js loads nothing until it is "granted"; privacy.html explains it)
+function setConsent(value) {
+    local.set('analytics_consent', value);
+    document.getElementById('consent-bar')?.classList.add('hidden');
+    if (value === 'granted') window.dispatchEvent(new Event('analytics-consent'));
+    else {
+        // Already loaded in this tab after an earlier "Accept": stop storing and remove Clarity's cookies
+        try { window.gtag?.('consent', 'update', { analytics_storage: 'denied' }); window.clarity?.('consent', false); } catch { /* not loaded */ }
+    }
+    showToast(ui('consent_saved'), 'success');
+}
+function openConsent() {
+    const bar = document.getElementById('consent-bar');
+    bar?.classList.remove('hidden');
+    bar?.querySelector('[data-action="consent-accept"]')?.focus();
+}
+function copyRecruiterLink() {
+    const href = document.getElementById('recruiter-page')?.href;
+    if (href) navigator.clipboard?.writeText(href).then(() => showToast(ui('recruiter_copied'), 'success')).catch(() => {});
+}
 
 // The skip link moves focus to the content without touching the address: #main is not a page of the router
 function skipToContent(el, e) {
@@ -27,6 +49,10 @@ const ACTIONS = {
     'clear-job':             () => import('./job-match.js').then(m => m.clearJob()),
     'toggle-chat':           () => import('./chat.js').then(m => m.toggleChat()),
     'chat-reset':            () => import('./chat.js').then(m => m.resetChat()),
+    'consent-accept':        () => setConsent('granted'),
+    'consent-decline':       () => setConsent('denied'),
+    'consent-open':          () => openConsent(),
+    'copy-recruiter-link':   () => copyRecruiterLink(),
     'copy-summary':          () => copySummary(),
     'share-summary':         () => shareSummaryWhatsApp(),
     'toggle-language':       () => toggleLanguage(),
@@ -108,6 +134,13 @@ export function setupActions() {
         if (!el || el !== e.target) return;
         e.preventDefault();
         runAction(e);
+    });
+    // Network tools forms (Enter or the button): calculated by js/net-tools.js, loaded on first use
+    document.addEventListener('submit', e => {
+        const form = e.target.closest('[data-net-form]');
+        if (!form) return;
+        e.preventDefault();
+        import('./net-tools.js').then(m => m.runTool(form.dataset.netForm));
     });
     document.getElementById('contact-message')?.addEventListener('input', e => updateCharCounter(e.target));
     document.getElementById('cmd-input')?.addEventListener('input', e => filterCmd(e.target.value));

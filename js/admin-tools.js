@@ -426,7 +426,8 @@ export const HIDEABLE = {
     github: 'قسم GitHub', status: 'مراقبة الأنظمة', whatsapp: 'بطاقة واتساب', vcard: 'حفظ جهة الاتصال',
     testimonials: 'التوصيات', blog: 'المقالات', timeline: 'المسيرة (الخط الزمني)', qr: 'رمز QR',
     highlights: 'إنجازات بالأرقام', readiness: 'جاهزيتي للعمل', summary: 'ملخص للتوظيف',
-    matcher: 'مطابقة الوصف الوظيفي', assistant: 'المساعد (زر المحادثة)'
+    matcher: 'مطابقة الوصف الوظيفي',
+    tools: 'أدوات الشبكات (Subnet وVLSM)', assistant: 'المساعد (زر المحادثة)'
 };
 
 async function manageVisibility() {

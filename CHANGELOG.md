@@ -2,6 +2,30 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.16.0] — 2026-12-10
+
+Sprint 1 of the improvement plan.
+
+### Added
+- **Privacy policy and analytics consent** (`privacy.html`, `js/analytics.js`), for Saudi Arabia's Personal Data Protection Law:
+  - Google Analytics and Microsoft Clarity no longer load for every visitor; a bar asks first, and nothing is loaded before «موافق»;
+  - «رفض» and the browser's Global Privacy Control signal mean they are never loaded, and an earlier consent is withdrawn in the open tab too;
+  - the choice can be changed from «إعدادات الخصوصية» in the footer, or `?consent` (linked from the privacy page);
+  - `privacy.html`, written at deploy in Arabic and English, says what is collected with and without consent, what stays on the device, how the assistant works in its current mode, and how to withdraw consent or ask for deletion.
+- **One-page profile for recruiters** (`hire.html`, `hire-en.html`, written at deploy, no script):
+  - who you are, availability, email, WhatsApp, LinkedIn and the CV on the first screen;
+  - then highlights, key skills, the latest three roles, three projects, earned certificates with their verification links, education and languages;
+  - only what the site shows publicly, and it prints on one page;
+  - linked from the recruiter summary on the contact page, with a «نسخ الرابط» button.
+- **Network tools** (portfolio page, `js/subnet.js`, `js/net-tools.js`):
+  - a subnet calculator for an IP with a prefix or a dotted mask: network, broadcast, host range, usable hosts, mask, wildcard, binary mask, class and type (private, public, CGNAT…), with /31 and /32 handled;
+  - a VLSM planner: an address block and a list of «name: hosts», largest first, with /30 for 2-host links;
+  - mistakes are explained in the page's language, and the section can be hidden from admin.
+- Every generated page links to the privacy policy.
+
+### Changed
+- Service worker cache v17.
+
 ## [4.15.1] — 2026-12-04
 
 ### Fixed

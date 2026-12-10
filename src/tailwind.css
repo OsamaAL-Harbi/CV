@@ -234,6 +234,21 @@ html[data-motion="off"] .match-ring__value { transition: none; }
 .dark .cert-seal--link { color: rgb(147 197 253); background: rgb(30 58 138 / .3); border-color: rgb(30 64 175); }
 .dark .cert-seal--none { color: rgb(209 213 219); background: rgb(31 41 55); border-color: rgb(75 85 99); }
 
+/* Network tools (js/net-tools.js) */
+.net-result { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; font-size: .85rem; }
+.net-result > div { padding: .55rem .75rem; border-radius: .75rem; background: rgb(249 250 251); border: 1px solid rgb(243 244 246); }
+.net-result dt { font-size: .7rem; color: rgb(107 114 128); font-weight: 700; }
+.net-result dd { margin-top: .15rem; font-weight: 700; color: rgb(17 24 39); }
+.dark .net-result > div { background: rgb(17 24 39); border-color: rgb(55 65 81); }
+.dark .net-result dt { color: rgb(156 163 175); }
+.dark .net-result dd { color: rgb(243 244 246); }
+.net-table { width: 100%; font-size: .8rem; border-collapse: collapse; text-align: start; }
+.net-table th, .net-table td { padding: .45rem .5rem; border-bottom: 1px solid rgb(229 231 235); vertical-align: top; text-align: start; }
+.net-table thead th { font-size: .7rem; color: rgb(107 114 128); }
+.net-table tbody th { font-weight: 700; }
+.dark .net-table th, .dark .net-table td { border-color: rgb(55 65 81); color: rgb(229 231 235); }
+.dark .net-table thead th { color: rgb(156 163 175); }
+
 /* Navigation */
 .nav-active { color: rgb(var(--color-primary)); position: relative; }
 .nav-active::after { content:''; position:absolute; bottom:-5px; left:0; width:100%; height:2px; background:rgb(var(--color-primary)); border-radius:2px; }
