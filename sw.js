@@ -8,7 +8,7 @@
 // - Fonts, icons and images: cache first (their file names change when they change).
 // - CV PDFs: saved on request from the page (js/offline.js, "cache-docs") in their own cache, so the CV can be
 //   downloaded offline; still network first while online.
-const VERSION = 'v16';
+const VERSION = 'v18';
 const CACHE_NAME = `portfolio-${VERSION}`;
 const DYNAMIC_CACHE = `portfolio-dynamic-${VERSION}`;
 const DOCS_CACHE = `portfolio-docs-${VERSION}`;
@@ -58,6 +58,12 @@ const SHELL = [
   './js/assistant.js',
   './js/chat.js',
   './js/diagrams.js',
+  './js/subnet.js',
+  './js/net-tools.js',
+  './js/evidence.js',
+  './js/skill-evidence.js',
+  './js/cover-letter.js',
+  './js/tailored-cv.js',
   './js/offline.js',
   './js/credential.js'
 ];

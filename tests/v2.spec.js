@@ -229,7 +229,7 @@ test.describe('offline', () => {
         await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).active?.state)).toBe('activated');
         await page.reload();
         await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-        await expect.poll(() => page.evaluate(async () => (await (await caches.open('portfolio-docs-v16')).keys()).map(r => new URL(r.url).pathname)))
+        await expect.poll(() => page.evaluate(async () => (await (await caches.open('portfolio-docs-v18')).keys()).map(r => new URL(r.url).pathname)))
             .toContain(`/CV/${data.profile.cv}`);
 
         // A deploy changes data.json: the saved copy is shown first, then the page redraws with the new one

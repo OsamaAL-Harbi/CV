@@ -234,6 +234,49 @@ html[data-motion="off"] .match-ring__value { transition: none; }
 .dark .cert-seal--link { color: rgb(147 197 253); background: rgb(30 58 138 / .3); border-color: rgb(30 64 175); }
 .dark .cert-seal--none { color: rgb(209 213 219); background: rgb(31 41 55); border-color: rgb(75 85 99); }
 
+/* Network tools (js/net-tools.js) */
+.net-result { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .5rem; font-size: .85rem; }
+.net-result > div { padding: .55rem .75rem; border-radius: .75rem; background: rgb(249 250 251); border: 1px solid rgb(243 244 246); }
+.net-result dt { font-size: .7rem; color: rgb(107 114 128); font-weight: 700; }
+.net-result dd { margin-top: .15rem; font-weight: 700; color: rgb(17 24 39); }
+.dark .net-result > div { background: rgb(17 24 39); border-color: rgb(55 65 81); }
+.dark .net-result dt { color: rgb(156 163 175); }
+.dark .net-result dd { color: rgb(243 244 246); }
+.net-table { width: 100%; font-size: .8rem; border-collapse: collapse; text-align: start; }
+.net-table th, .net-table td { padding: .45rem .5rem; border-bottom: 1px solid rgb(229 231 235); vertical-align: top; text-align: start; }
+.net-table thead th { font-size: .7rem; color: rgb(107 114 128); }
+.net-table tbody th { font-weight: 700; }
+.dark .net-table th, .dark .net-table td { border-color: rgb(55 65 81); color: rgb(229 231 235); }
+.dark .net-table thead th { color: rgb(156 163 175); }
+
+/* Skills with evidence (js/skill-evidence.js) */
+.skill-ev { white-space: nowrap; margin-inline-start: .5rem; font-size: .68rem; font-weight: 700; padding: .05rem .5rem; border-radius: 999px; color: rgb(var(--color-primary)); border: 1px solid rgb(var(--color-primary) / .35); background: transparent; vertical-align: middle; }
+.skill-ev:hover, .skill-ev:focus-visible { background: rgb(var(--color-primary)); color: #fff; }
+
+/* Learning plan: progress of a certificate in progress */
+.cert-progress progress { flex: 1; max-width: 12rem; height: .45rem; border: 0; border-radius: 999px; overflow: hidden; background: rgb(229 231 235); accent-color: rgb(217 119 6); appearance: none; -webkit-appearance: none; }
+.cert-progress progress::-webkit-progress-bar { background: rgb(229 231 235); border-radius: 999px; }
+.cert-progress progress::-webkit-progress-value { background: rgb(217 119 6); border-radius: 999px; }
+.cert-progress progress::-moz-progress-bar { background: rgb(217 119 6); border-radius: 999px; }
+.dark .cert-progress progress, .dark .cert-progress progress::-webkit-progress-bar { background: rgb(55 65 81); }
+
+/* Tailored CV (js/tailored-cv.js): printed alone, the page itself is hidden */
+#tailored-cv { display: none; }
+@media print {
+    html.print-tailored body > *:not(#tailored-cv) { display: none !important; }
+    html.print-tailored #tailored-cv { display: block; color: #111; font-size: 10.5pt; line-height: 1.45; }
+    #tailored-cv h1 { font-size: 20pt; font-weight: 800; }
+    #tailored-cv .tcv-title { font-weight: 700; }
+    #tailored-cv .tcv-meta { color: #444; font-size: 9pt; }
+    #tailored-cv section { margin-top: 10pt; }
+    #tailored-cv h2 { font-size: 12pt; font-weight: 800; border-bottom: 1px solid #999; padding-bottom: 2pt; margin-bottom: 4pt; }
+    #tailored-cv h3 { font-weight: 700; margin-top: 5pt; }
+    #tailored-cv ul { padding-inline-start: 14pt; list-style: disc; }
+    #tailored-cv .tcv-skills { display: flex; flex-wrap: wrap; gap: 3pt 10pt; list-style: none; padding: 0; }
+    #tailored-cv .tcv-hit { font-weight: 800; }
+    #tailored-cv article { break-inside: avoid; }
+}
+
 /* Navigation */
 .nav-active { color: rgb(var(--color-primary)); position: relative; }
 .nav-active::after { content:''; position:absolute; bottom:-5px; left:0; width:100%; height:2px; background:rgb(var(--color-primary)); border-radius:2px; }

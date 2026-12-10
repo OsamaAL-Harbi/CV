@@ -47,6 +47,7 @@ export function renderAll() {
     applySectionVisibility();
     renderProfile();
     renderAvailability();
+    renderRecruiterLink();
     renderStats();
     renderSection('experience',   state.appData.experience   || [], renderExperienceItem,  WC.experience);
     renderSection('education',    state.appData.education    || [], renderEducationItem,   WC.education);
@@ -184,6 +185,12 @@ function renderWhatsApp(p) {
     if (num) num.textContent = formatPhone(p.phone);
 }
 
+// One-page profile for recruiters (hire.html / hire-en.html, written at deploy) in the page's language
+function renderRecruiterLink() {
+    const link = document.getElementById('recruiter-page');
+    if (link) link.setAttribute('href', state.currentLang === 'en' ? 'hire-en.html' : 'hire.html');
+}
+
 // ─── "Open to work" badge ─────────────────────────────
 function renderAvailability() {
     const badge = document.getElementById('availability-badge');
@@ -311,6 +318,8 @@ function renderCertItem(item, index) {
     const badge = earned ? credlyUrl(item.badge) : '';
     const verify = earned ? (safeUrl(item.url) || badge) : '';
     const date   = localDate(item.date);
+    // Learning plan: how far a certificate in progress is (0–100, set in admin)
+    const progress = !earned && item.status === 'in-progress' ? Math.round(Math.min(100, Math.max(0, Number(item.progress) || 0))) : 0;
     const status = earned ? '' : `<span class="cert-status inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${item.status === 'planned'
         ? 'bg-gray-100 text-gray-700 border border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600'
         : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-800'}"><i class="fas ${item.status === 'planned' ? 'fa-flag' : 'fa-hourglass-half'}" aria-hidden="true"></i>${escapeHTML(ui(item.status === 'planned' ? 'cert_planned' : 'cert_in_progress'))}</span>`;
@@ -325,6 +334,7 @@ function renderCertItem(item, index) {
                 ${status}${verify ? `<span class="cert-verified inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-700 border border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800"><i class="fas fa-check-circle" aria-hidden="true"></i>${escapeHTML(ui('cert_verified'))}</span>` : ''}</h3>
             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${escapeHTML(t(item.issuer))}${item.credential ? ` · <span dir="ltr" class="font-mono">${escapeHTML(item.credential)}</span>` : ''}</p>
             ${date ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">${earned ? '' : `${escapeHTML(ui('cert_target'))}: `}${escapeHTML(date)}</p>` : ''}
+            ${progress ? `<div class="cert-progress mt-2 flex items-center gap-2"><progress max="100" value="${progress}" aria-label="${escapeHTML(`${ui('cert_progress')}: ${t(item.name)}`)}"></progress><span class="text-[11px] font-bold text-amber-800 dark:text-amber-200" dir="ltr">${progress}%</span></div>` : ''}
         </div>
         ${verify ? `<a href="${escapeHTML(verify)}" target="_blank" rel="noopener noreferrer" data-action="verify-cert" data-index="${index}" aria-haspopup="dialog"
                       class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-primary/40 text-xs font-bold text-primary hover:bg-primary hover:text-white transition print-hide"
@@ -646,6 +656,25 @@ export function renderSkills(tab = 'hard', { instant = false } = {}) {
     }
     if (instant || prefersReducedMotion()) animateSkillBars();
     else setTimeout(animateSkillBars, 80);
+    scheduleSkillEvidence();
+}
+
+// «الأدلة (n)» on each skill (js/skill-evidence.js + the lexicon), added when the skills list comes into view:
+// nothing is computed on the home page, so the first load stays as light as before
+let skillsObserver = null;
+function scheduleSkillEvidence() {
+    if (state.isAdmin) return;
+    const container = document.getElementById('skills-container');
+    const run = () => import('./skill-evidence.js').then(m => m.decorateSkills()).catch(() => {});
+    if (!container || !('IntersectionObserver' in window)) { setTimeout(run, 800); return; }
+    skillsObserver?.disconnect();
+    skillsObserver = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        skillsObserver.disconnect();
+        if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 1000 });
+        else run();
+    });
+    skillsObserver.observe(container);
 }
 
 function animateSkillBars() {
