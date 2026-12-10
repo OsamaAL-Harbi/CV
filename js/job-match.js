@@ -46,6 +46,16 @@ function draw(result) {
             ${list(ui('matcher_have'), result.matched, 'have')}
             ${list(ui('matcher_learning'), result.learning, 'learning')}
             ${list(ui('matcher_gaps'), result.gaps, 'gap')}
+        </div>
+        <div class="flex flex-wrap gap-2 mt-6 pt-4 border-t border-gray-100 dark:border-gray-700">
+            <button type="button" data-action="cover-letter" aria-controls="cover-box" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-primary/40 text-sm font-bold text-primary hover:bg-primary hover:text-white transition"><i class="fas fa-envelope-open-text" aria-hidden="true"></i>${escapeHTML(ui('cover_btn'))}</button>
+            <button type="button" data-action="tailored-cv" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition"><i class="fas fa-print" aria-hidden="true"></i>${escapeHTML(ui('tailored_btn'))}</button>
+        </div>
+        <div id="cover-box" class="hidden mt-4">
+            <label for="cover-text" class="block text-sm font-bold mb-1 dark:text-white">${escapeHTML(ui('cover_title'))}</label>
+            <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">${escapeHTML(ui('cover_note'))}</p>
+            <textarea id="cover-text" rows="14" dir="${state.currentLang === 'ar' ? 'rtl' : 'ltr'}" class="w-full rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 dark:text-white p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-primary/60"></textarea>
+            <button type="button" data-action="copy-cover" class="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-white text-sm font-bold hover:opacity-90"><i class="fas fa-copy" aria-hidden="true"></i>${escapeHTML(ui('cover_copy'))}</button>
         </div>`;
     box.classList.remove('hidden');
     // Fill the ring after it is on screen, so the transition runs (or jumps, with reduced motion)
@@ -60,6 +70,30 @@ export async function analyzeJob() {
     last = matchJob(text, state.appData);
     draw(last);
     if (!state.isAdmin) track('job_match', { score: last.score, skills: last.wanted.length });
+}
+
+// A suggested cover letter (js/cover-letter.js) in the page's language, editable before copying
+export async function showCoverLetter() {
+    if (!last) return;
+    const { coverLetter } = await import('./cover-letter.js');
+    const box = document.getElementById('cover-box');
+    const area = document.getElementById('cover-text');
+    if (!box || !area) return;
+    area.value = coverLetter(last, state.appData, state.currentLang);
+    box.classList.remove('hidden');
+    area.focus();
+    if (!state.isAdmin) track('cover_letter', { score: last.score });
+}
+
+export function copyCoverLetter() {
+    const text = document.getElementById('cover-text')?.value || '';
+    if (text) navigator.clipboard?.writeText(text).then(() => showToast(ui('cover_copied'), 'success')).catch(() => {});
+}
+
+export async function printTailoredCv() {
+    if (!last) return;
+    const { printTailored } = await import('./tailored-cv.js');
+    printTailored(last);
 }
 
 export function clearJob() {

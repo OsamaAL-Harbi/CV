@@ -373,6 +373,7 @@ const SCHEMAS = {
         { key: 'date',       label: 'التاريخ / Date (أو الموعد المتوقع / or target date)', simple: true },
         { key: 'badge',      label: 'شارة Credly (اختياري) — https://www.credly.com/badges/…', simple: true },
         { key: 'status',     label: 'الحالة / Status', simple: true, options: { '': 'حاصل عليها / Earned', 'in-progress': 'قيد الدراسة / In progress', planned: 'مخطط لها / Planned' } },
+        { key: 'progress',   label: 'نسبة الإنجاز % (للشهادة قيد الدراسة) / Progress', simple: true, number: true },
         { key: 'image',      label: 'صورة الشهادة (اختياري)', simple: true, upload: 'certificate' }
     ],
     workshops: [

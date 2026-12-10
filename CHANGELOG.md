@@ -2,6 +2,25 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.17.0] — 2026-12-10
+
+Sprint 2 of the improvement plan.
+
+### Added
+- **Skills with evidence** (`js/evidence.js`, `js/skill-evidence.js`):
+  - each skill gets an «الأدلة (n)» button listing the experience, projects, earned certificates, volunteering and education that mention it, matched through the job matcher's lexicon;
+  - a project opens its details, and the rest go to the resume;
+  - it is computed only when the skills list comes into view, so the home page loads as before.
+- **Learning plan**: a certificate «قيد الدراسة» can have a progress percentage (admin → certificate → «نسبة الإنجاز»), shown as a bar on its card. Earned certificates never show one.
+- **Cover letter from the job match** (`js/cover-letter.js`):
+  - «اكتب رسالة تقديم لهذه الوظيفة» writes a suggested letter in the page's language;
+  - the matching skills are grouped under the experience or project that proves them, followed by what is being studied, the skills still to develop, the availability and the contact;
+  - the letter can be edited, then copied.
+- **CV tailored to the job** (`js/tailored-cv.js`): «اطبع سيرة مخصصة لهذه الوظيفة» prints, or saves as a PDF, a CV that starts with how it fits the ad, lists the requested skills first, orders the experience and projects by how many of the ad's skills they mention, and then gives the earned certificates and education.
+
+### Changed
+- Service worker cache v18.
+
 ## [4.16.0] — 2026-12-10
 
 Sprint 1 of the improvement plan.
