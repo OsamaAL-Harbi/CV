@@ -28,6 +28,8 @@ test('lexicon: whole words in English and Arabic, with Arabic prefixes and punct
     assert.deepEqual(findTerms('خبرة في الشبكات، وإدارة التذاكر، والعمل بنظام الورديات'), ['Networking', 'Ticketing systems', 'Shift work']);
     assert.deepEqual(findTerms('excellent teams reporting to the manager'), []);          // generic words are not skills
     assert.deepEqual(findTerms('ospfv3 and javascripts'), []);                              // no partial words
+    assert.deepEqual(findTerms('خبرة في OSPF وVLAN وBGP، ويفضل بـITIL والـCCNA'), ['OSPF', 'BGP', 'VLAN', 'CCNA', 'ITIL']);   // joined و / ب / ال
+    assert.deepEqual(findTerms('سVLAN وxBGP'), []);                                      // any other letter is still part of the word
     assert.equal(normalize('أُسامة  إدارة'), 'اسامه اداره');
 });
 
