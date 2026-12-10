@@ -4,7 +4,10 @@ import { SESSION_KEYS, state } from './state.js';
 import { local, session } from './storage.js';
 import { escapeHTML, loadVendor, setDeepValue, showToast, skillLevel, youtubeId } from './utils.js';
 import { NODE_TYPES, parseProcess, parseTopology, serializeProcess, serializeTopology } from './diagrams.js';
+import { parseCliOutputs, serializeCliOutputs } from './cli-sim.js';
 import { renderAll } from './render.js';
+import { DRAFT_MAX_AGE, clearDraft, readDraft, writeDraft } from './drafts.js';
+import { ui } from './i18n.js';
 import { closeDialog, openDialog } from './modal.js';
 import { DEFAULT_THEME, PRESETS, applyTheme, harmonies, isHex, syncSiteTheme } from './color.js';
 import { diffLines, diffStats, hunks, merge3 } from './diff.js';
@@ -170,7 +173,46 @@ function enableAdminMode() {
     document.body.classList.add('admin-mode');
     document.getElementById('admin-toolbar').classList.remove('hidden');
     if (state.dataLoaded) renderAll();
-    if (first) loadLatestFromGitHub();
+    if (first) { loadLatestFromGitHub().then(offerDraft); startDrafts(); }
+}
+
+// ─── Drafts (js/drafts.js): unsaved edits kept in this browser every few seconds ───
+let lastDraft = '';
+function startDrafts() {
+    const keep = () => {
+        if (!state.isAdmin || state.lastSavedSnapshot === null) return;
+        const text = JSON.stringify(state.appData);
+        if (text === lastDraft) return;
+        lastDraft = text;
+        if (text !== state.lastSavedSnapshot) writeDraft({ data: state.appData, base: state.lastSavedSnapshot, at: Date.now() });
+        else clearDraft();
+    };
+    setInterval(keep, 5000);
+    window.addEventListener('pagehide', keep);
+}
+
+// A draft from an earlier session: restore it on top of the version it was made from, so saving merges it with
+// anything that changed on GitHub since (merge3 in saveToGitHub)
+async function offerDraft() {
+    const draft = await readDraft();
+    if (!draft?.data || typeof draft.base !== 'string') return;
+    if (Date.now() - draft.at > DRAFT_MAX_AGE) { clearDraft(); return; }
+    if (JSON.stringify(draft.data) === JSON.stringify(state.appData) || JSON.stringify(draft.data) === draft.base) return;
+    const when = new Intl.DateTimeFormat(state.currentLang === 'ar' ? 'ar-u-nu-latn' : 'en', { dateStyle: 'medium', timeStyle: 'short' }).format(draft.at);
+    try { await loadVendor('swal'); } catch { return; }
+    const answer = await Swal.fire({
+        icon: 'question', text: ui('draft_found').replace('{when}', when),
+        showDenyButton: true, confirmButtonText: ui('draft_restore'), denyButtonText: ui('draft_discard')
+    });
+    if (answer.isConfirmed) {
+        state.appData = draft.data;
+        state.lastSavedSnapshot = draft.base;
+        syncSiteTheme(state.appData.theme); syncSiteFonts(state.appData.fonts); syncSiteScrollbar(state.appData.scrollbar); syncSiteMotion(state.appData.motion); syncSiteCursor(state.appData.cursor);
+        renderAll();
+        showToast(ui('draft_restored'), 'success');
+    } else if (answer.isDenied) {
+        clearDraft();
+    }
 }
 
 // The site's data.json can be a few minutes old right after a deploy (GitHub Pages caches it). Editing from
@@ -304,6 +346,7 @@ export async function saveToGitHub() {
         if (putRes.status === 409) throw new Error('تعارض: الملف تغيّر أثناء الحفظ، أعد المحاولة');
         if (!putRes.ok) throw new Error('فشل الحفظ في GitHub');
         state.lastSavedSnapshot = JSON.stringify(state.appData);
+        clearDraft();
         if (remoteChanged) { syncSiteTheme(state.appData.theme); syncSiteFonts(state.appData.fonts); syncSiteScrollbar(state.appData.scrollbar); syncSiteMotion(state.appData.motion); syncSiteCursor(state.appData.cursor); renderAll(); }   // show what came from GitHub too
         showToast('تم الحفظ في GitHub ✅ يظهر على الموقع خلال دقيقة تقريباً', 'success');
     } catch (e) {
@@ -666,12 +709,16 @@ async function manageProjectItem(index = null, draft = null) {
             // Diagrams: a typing mistake blocks saving with the line number; while uploading an image it is kept as it was
             const diagram = (id, parse, before) => {
                 try { return parse(document.getElementById(id)?.value || '') || undefined; } catch (err) {
-                    if (validate) { Swal.showValidationMessage(`${id === 'pj-topology' ? 'مخطط الشبكة' : 'مسار العمل'} — ${err.message}`); throw err; }
+                    if (validate) { Swal.showValidationMessage(`${{ 'pj-topology': 'مخطط الشبكة', 'pj-process': 'مسار العمل', 'pj-cli-out': 'مخرجات الأوامر' }[id]} — ${err.message}`); throw err; }
                     return before;
                 }
             };
-            let topology, process;
-            try { topology = diagram('pj-topology', parseTopology, item.topology); process = diagram('pj-process', parseProcess, item.process); } catch { return false; }
+            let topology, process, cliOutputs;
+            try {
+                topology = diagram('pj-topology', parseTopology, item.topology);
+                process = diagram('pj-process', parseProcess, item.process);
+                cliOutputs = diagram('pj-cli-out', parseCliOutputs, item.cliOutputs);
+            } catch { return false; }
             const rawTech = document.getElementById('pj-tech')?.value || '';
             const techs   = rawTech.split(',').map(t => t.trim()).filter(Boolean);
             return {
@@ -684,7 +731,7 @@ async function manageProjectItem(index = null, draft = null) {
                 link:    document.getElementById('pj-link')?.value.trim() || '#',
                 liveUrl: document.getElementById('pj-live')?.value.trim() || '',
                 image:   document.getElementById('pj-image')?.value.trim() || '',
-                topology, process,
+                topology, process, cliOutputs,
                 details: {
                     challenges: {
                         ar: document.getElementById('pj-chal-ar')?.value.trim() || '',
@@ -787,6 +834,8 @@ async function manageProjectItem(index = null, draft = null) {
             <textarea id="pj-topology" class="swal2-textarea m-0 w-full h-40 font-mono text-xs text-left" dir="ltr" placeholder="R1 | router | R1 · Core | show ip route; show ip ospf neighbor\nSW1 | switch | SW1 | show vlan brief\nR1 -- SW1 | 802.1Q trunk">${escapeHTML(serializeTopology(item.topology))}</textarea>
             <label class="block text-xs mt-3 mb-1 text-gray-500" for="pj-process">مسار العمل — خطوة في كل سطر: <span dir="ltr" class="font-mono">id | start/task/gateway/end | عربي | English</span> ومسار اختياري: <span dir="ltr" class="font-mono">s5 -> s4 | لا | No</span> (دون مسارات تتتابع الخطوات بالترتيب)</label>
             <textarea id="pj-process" class="swal2-textarea m-0 w-full h-32 font-mono text-xs text-left" dir="ltr" placeholder="s1 | start | تنبيه | Alert\ns2 | task | فتح تذكرة | Open a ticket\ns3 | end | إغلاق | Closed">${escapeHTML(serializeProcess(item.process))}</textarea>
+            <label class="block text-xs mt-3 mb-1 text-gray-500" for="pj-cli-out">مخرجات الأوامر للطرفية — الصق من مختبرك الحقيقي (Packet Tracer…): سطر الأمر <span dir="ltr" class="font-mono">R1# show ip route</span> ثم مخرجاته تحته، وهكذا لكل أمر. الأمر بلا مخرجات يظهر للزائر «لم تُحفظ مخرجاته بعد».</label>
+            <textarea id="pj-cli-out" class="swal2-textarea m-0 w-full h-40 font-mono text-xs text-left" dir="ltr" placeholder="R1# show ip route\nCodes: L - local, C - connected, S - static, O - OSPF\n...">${escapeHTML(serializeCliOutputs(item.cliOutputs))}</textarea>
           </details>
 
         </div>`,

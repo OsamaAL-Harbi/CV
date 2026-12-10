@@ -54,6 +54,7 @@ export function renderAll() {
     renderSection('volunteer',    state.appData.volunteer    || [], renderVolunteerItem,   WC.volunteer);
     setSkillTab(state.activeSkillTab);
     renderSection('certificates', state.appData.certificates || [], renderCertItem,        WC.certificates);
+    renderCertFilters();
     renderSection('workshops',    state.appData.workshops    || [], renderWorkshopItem,    WC.workshops);
     renderSection('languages',    state.appData.languages    || [], renderLanguageItem,    WC.languages);
     renderSection('testimonials', state.appData.testimonials || [], renderTestimonialItem, WC.testimonials);
@@ -346,6 +347,34 @@ function renderCertItem(item, index) {
         ${badge && badge !== verify ? `<a href="${escapeHTML(badge)}" target="_blank" rel="noopener noreferrer"
                       class="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-300 text-xs font-bold text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition print-hide"
                       aria-label="${escapeHTML(`${ui('cert_credly')}: ${t(item.name)}`)}"><i class="fas fa-medal" aria-hidden="true"></i><span>Credly</span></a>` : ''}`;
+}
+
+// ─── Certificate filter: all / verified / earned / in progress (shown when it narrows something) ───
+let certFilter = 'all';
+const CERT_FILTERS = ['all', 'verified', 'earned', 'learning'];
+const certVerified = c => isEarned(c) && Boolean(safeUrl(c.url) || credlyUrl(c.badge));
+const certMatches = (c, f) => f === 'all' || (f === 'verified' ? certVerified(c) : f === 'earned' ? isEarned(c) : !isEarned(c));
+
+function renderCertFilters() {
+    const box = document.getElementById('cert-filters');
+    if (!box) return;
+    const certs = shownOnly(state.appData.certificates);
+    const count = f => certs.filter(c => certMatches(c, f)).length;
+    const filters = CERT_FILTERS.filter(f => f === 'all' || (count(f) && count(f) < certs.length));
+    const show = !state.isAdmin && certs.length >= 4 && filters.length > 1;
+    if (!filters.includes(certFilter)) certFilter = 'all';
+    box.classList.toggle('hidden', !show);
+    box.innerHTML = show ? filters.map(f => `<button type="button" data-action="cert-filter" data-filter="${f}" aria-pressed="${f === certFilter}"
+        class="cert-filter px-3 py-1 rounded-full text-xs font-bold border transition">${escapeHTML(ui(`cert_filter_${f}`))} <span class="opacity-70" dir="ltr">${count(f)}</span></button>`).join('') : '';
+    const list = state.appData.certificates || [];
+    document.querySelectorAll('#certificates-container > [data-index]').forEach(el => {
+        el.classList.toggle('hidden', show && !certMatches(list[Number(el.dataset.index)] || {}, certFilter));
+    });
+}
+
+export function setCertFilter(filter) {
+    certFilter = CERT_FILTERS.includes(filter) ? filter : 'all';
+    renderCertFilters();
 }
 
 // "3 verified" next to the Certificates heading (certificates with a verification link)

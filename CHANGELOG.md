@@ -2,6 +2,27 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.18.0] — 2026-12-10
+
+Sprint 3 of the improvement plan.
+
+### Added
+- **Lab terminal** (`js/cli-sim.js`, `js/cli-term.js`), under each lab's network diagram:
+  - choose a device, then type its commands;
+  - IOS abbreviations work (`sh ip ro`), `?` lists the commands, Tab completes, ↑/↓ recall earlier ones, and `clear` empties the screen;
+  - the output shown is what the owner pasted from the real lab, under admin → project → «مخرجات الأوامر» («R1# show ip route», then the output);
+  - a command with no saved output says so, and nothing is invented.
+- **Share a project**: «مشاركة» in the project dialog opens the phone's share sheet with the project's own page, or copies its link.
+- **Certificate filter**: all / verified / earned / in progress, with counts, shown when there are enough certificates for it to help.
+- **Admin drafts** (`js/drafts.js`):
+  - unsaved edits are kept in this browser (IndexedDB) every few seconds and when the tab closes;
+  - the next login offers to restore them, on top of the version they were made from, so saving still merges with anything changed on GitHub since;
+  - the draft is cleared after a successful save, and only data.json content is stored, never the token.
+- **Speculation rules**: in Chrome, project pages, articles, the recruiter page and the privacy page load in the background while the pointer rests on their link. The inline rules are allowed in the CSP by their hash.
+
+### Changed
+- Service worker cache v19.
+
 ## [4.17.0] — 2026-12-10
 
 Sprint 2 of the improvement plan.
