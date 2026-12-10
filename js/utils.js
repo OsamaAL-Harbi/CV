@@ -98,11 +98,22 @@ export const skillStyle = data => (SKILL_STYLES.includes(data?.skillsStyle) ? da
 // 1 Beginner (< 40%), 2 Intermediate (< 65%), 3 Advanced (< 85%), 4 Expert
 export const skillStep = level => (level < 40 ? 1 : level < 65 ? 2 : level < 85 ? 3 : 4);
 
+// Sets data.json values from the admin's in-place editing (data-path="profile.name.ar"). The paths come from the
+// page's own markup; keys that reach an object's prototype are refused anyway (CodeQL js/prototype-pollution-utility).
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 export function setDeepValue(obj, path, value) {
-    const keys = path.split('.');
+    const keys = String(path).split('.');
+    if (keys.some(k => UNSAFE_KEYS.has(k))) return;
     let cur = obj;
-    for (let i = 0; i < keys.length - 1; i++) cur = cur[keys[i]];
-    cur[keys[keys.length - 1]] = value;
+    for (let i = 0; i < keys.length - 1; i++) {
+        const key = keys[i];
+        if (key === '__proto__' || key === 'constructor' || key === 'prototype') return;
+        if (!Object.hasOwn(cur, key) || typeof cur[key] !== 'object' || cur[key] === null) return;   // only existing paths
+        cur = cur[key];
+    }
+    const last = keys[keys.length - 1];
+    if (last === '__proto__' || last === 'constructor' || last === 'prototype') return;
+    cur[last] = value;
 }
 
 // Toastify is fetched with the first toast, so it is not on the page's critical path.

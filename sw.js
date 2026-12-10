@@ -113,6 +113,8 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('message', (event) => {
+  // Only this site's own pages can message its worker; checked anyway (CodeQL js/missing-origin-check)
+  if (event.origin !== self.location.origin) return;
   if (event.data && event.data.action === 'skipWaiting') self.skipWaiting();
   // The page asks for the CV files to be kept for offline downloads; the list comes from data.json, not the message
   if (event.data && event.data.action === 'cache-docs') event.waitUntil(cacheDocs());

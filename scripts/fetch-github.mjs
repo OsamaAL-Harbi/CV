@@ -134,8 +134,8 @@ async function keepDeployed() {
         const res = await fetch(`${SITE_URL}generated/github.json`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         await mkdir(OUT, { recursive: true });
-        await writeFile(join(OUT, 'github.json'), await res.text());
-        const data = JSON.parse(await readFile(join(OUT, 'github.json'), 'utf8'));
+        const data = JSON.parse(await res.text());                     // must be JSON, written back as JSON
+        await writeFile(join(OUT, 'github.json'), JSON.stringify(data));
         await mkdir(join(OUT, 'readme'), { recursive: true });
         for (const repo of data.repos || []) {
             if (!repo.readme || !/^[A-Za-z0-9_.-]+$/.test(String(repo.name)) || String(repo.name).includes('..')) continue;
@@ -169,6 +169,7 @@ export async function main() {
         await rm(join(OUT, 'readme'), { recursive: true, force: true });
         await mkdir(join(OUT, 'readme'), { recursive: true });
         for (const repo of featured) {
+            if (!/^[A-Za-z0-9_.-]+$/.test(repo.name) || repo.name.includes('..')) continue;   // a file name, nothing else
             try {
                 const r = await gh(`/repos/${login}/${repo.name}/readme`, token, { headers: { Accept: 'application/vnd.github.html+json' } });
                 const html = await r.text();
