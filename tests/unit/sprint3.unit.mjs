@@ -53,3 +53,14 @@ test('speculation rules: inline JSON allowed by exactly its hash, added once', (
     assert.equal(applySpeculationRules(out), out);
     assert.deepEqual(JSON.parse(SPECULATION_RULES).prefetch[0].where.or.map(r => r.href_matches).slice(0, 2), ['projects/*', 'blog/*']);
 });
+
+test('setDeepValue: edits existing paths, never reaches a prototype (CodeQL js/prototype-pollution-utility)', async () => {
+    const { setDeepValue } = await import('../../js/utils.js');
+    const data = { profile: { name: { ar: 'أ' } } };
+    setDeepValue(data, 'profile.name.ar', 'ب');
+    setDeepValue(data, '__proto__.polluted', 1);
+    setDeepValue(data, 'profile.constructor.prototype.polluted', 1);
+    setDeepValue(data, 'missing.key', 1);
+    assert.deepEqual(data, { profile: { name: { ar: 'ب' } } });
+    assert.equal({}.polluted, undefined);
+});

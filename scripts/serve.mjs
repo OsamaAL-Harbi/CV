@@ -3,7 +3,7 @@
 //        node scripts/serve.mjs _site   →   serves the deploy output of scripts/assemble-site.mjs instead
 import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,8 +26,13 @@ createServer(async (req, res) => {
     let file = normalize(join(ROOT, decodeURIComponent(pathname.slice(PREFIX.length))));
     if (file !== ROOT && !file.startsWith(ROOT + sep)) { res.writeHead(403).end(); return; }
     try {
-        if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
-        let body = await readFile(file);
+        // One read, no stat-then-read race (CodeQL js/file-system-race): a folder is answered with its index.html
+        let body;
+        try { body = await readFile(file); } catch (err) {
+            if (err.code !== 'EISDIR') throw err;
+            file = join(file, 'index.html');
+            body = await readFile(file);
+        }
         const type = TYPES[extname(file)] || 'application/octet-stream';
         const headers = { 'Content-Type': type, 'Cache-Control': 'max-age=600', Vary: 'Accept-Encoding' };
         if (/text|javascript|json|xml|svg/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
