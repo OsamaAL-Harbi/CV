@@ -103,7 +103,7 @@ export function openProjectModal(index) {
     if (page) { pageLink.href = projectPath(page.slug); pageLink.style.display = 'inline-flex'; }
     else pageLink.style.display = 'none';
     document.getElementById('modal-page-label').textContent = ui('project_page');
-    document.getElementById('modal-actions').style.display = link || live || page ? 'flex' : 'none';
+    document.getElementById('modal-actions').style.display = 'flex';   // Share is always there
 
     openDialog(modal, {
         focus: modal.querySelector('[data-action="close-project-modal"]'),
@@ -144,6 +144,23 @@ export function showNodeCli(node) {
     document.getElementById('modal-cli-title').textContent = `${device.id}${device.label && device.label !== device.id ? ` — ${device.label}` : ''}`;
     document.getElementById('modal-cli-code').textContent = device.cli.map(c => `${device.id}# ${c}`).join('\n');
     document.getElementById('modal-cli').classList.remove('hidden');
+    // The terminal (js/cli-term.js): the commands with the output saved from the real lab
+    import('./cli-term.js').then(m => m.openTerminal(device, item.cliOutputs)).catch(() => {});
+}
+
+// Shares the project's own page (projects/<slug>.html), or the site when it has none
+export async function shareProject() {
+    const index = Number(document.getElementById('project-modal').dataset.index);
+    const item = (state.appData.projects || [])[index];
+    if (!item) return;
+    const page = projectPages(state.appData).find(p => p.index === index);
+    const url = new URL(page ? projectPath(page.slug) : '#portfolio', location.href).href;
+    if (!state.isAdmin) track('share_project', { project: item.title?.en || item.title?.ar || String(index) });
+    if (navigator.share) {
+        try { await navigator.share({ title: t(item.title), text: t(item.desc).slice(0, 140), url }); return; }
+        catch (e) { if (e.name === 'AbortError') return; }
+    }
+    navigator.clipboard?.writeText(url).then(() => showToast(ui('share_copied'), 'success')).catch(() => {});
 }
 
 export function copyNodeCli() {

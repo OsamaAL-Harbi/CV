@@ -4,9 +4,9 @@ import { showToast, track } from './utils.js';
 import { toggleLanguage, ui } from './i18n.js';
 import { local } from './storage.js';
 import { toggleMobileMenu } from './router.js';
-import { playIntroVideo, setPostFilter, setProjectFilter, setSkillTab } from './render.js';
+import { playIntroVideo, setCertFilter, setPostFilter, setProjectFilter, setSkillTab } from './render.js';
 import { goToTimelineItem, setTimelineFilter } from './timeline.js';
-import { closeDialog, closeProjectModal, copyNodeCli, openProjectModal } from './modal.js';
+import { closeDialog, closeProjectModal, copyNodeCli, openProjectModal, shareProject } from './modal.js';
 import { closeCmdPalette, contactAction, copySummary, shareSummaryWhatsApp, downloadQrPng, downloadVCard, filterCmd, openCmdPalette, runCommand, sendMailto, shareProfile, triggerPrint, updateCharCounter } from './ui.js';
 
 // Admin code is only downloaded when an admin action is used.
@@ -45,6 +45,7 @@ const ACTIONS = {
     'skip-to-content':       skipToContent,
     'play-intro':            () => playIntroVideo(),
     'post-filter':           el => setPostFilter(el.dataset.filter),
+    'cert-filter':           el => setCertFilter(el.dataset.filter),
     'match-job':             () => import('./job-match.js').then(m => m.analyzeJob()),
     'clear-job':             () => import('./job-match.js').then(m => m.clearJob()),
     'cover-letter':          () => import('./job-match.js').then(m => m.showCoverLetter()),
@@ -82,6 +83,7 @@ const ACTIONS = {
     'cert-backdrop':         (el, e) => { if (e.target === el) return import('./credential.js').then(m => m.closeCredential()); },
     'close-project-modal':   () => closeProjectModal(),
     'copy-cli':              () => copyNodeCli(),
+    'share-project':         () => shareProject(),
     'project-modal-backdrop': (el, e) => { if (e.target === el) closeProjectModal(); },
     'run-command':           el => runCommand(Number(el.dataset.index)),
     'open-cmd':              () => openCmdPalette(),
@@ -145,6 +147,8 @@ export function setupActions() {
     });
     // Network tools forms (Enter or the button): calculated by js/net-tools.js, loaded on first use
     document.addEventListener('submit', e => {
+        // The lab terminal: js/cli-term.js was requested when the device was opened, so this runs after it is ready
+        if (e.target.id === 'cli-form') { e.preventDefault(); import('./cli-term.js').then(m => m.runTerminal()); return; }
         const form = e.target.closest('[data-net-form]');
         if (!form) return;
         e.preventDefault();

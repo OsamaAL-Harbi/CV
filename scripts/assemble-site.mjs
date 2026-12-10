@@ -83,6 +83,22 @@ export function inlineEarlyScript(html, code) {
         .replace(tag, () => `<script>${code}</script>`);
 }
 
+// Speculation rules: Chrome loads a project page, an article, the recruiter page or the privacy page in the
+// background while the pointer rests on its link, so it opens at once. Inline JSON allowed by its own hash.
+export const SPECULATION_RULES = JSON.stringify({
+    prefetch: [{
+        where: { or: ['projects/*', 'blog/*', 'hire.html', 'hire-en.html', 'privacy.html', 'resume-ats.html'].map(href_matches => ({ href_matches })) },
+        eagerness: 'moderate'
+    }]
+});
+export function applySpeculationRules(html) {
+    if (html.includes('type="speculationrules"') || !html.includes('</head>')) return html;
+    const hash = `'sha256-${createHash('sha256').update(SPECULATION_RULES).digest('base64')}'`;
+    return html
+        .replace(/(<meta http-equiv="Content-Security-Policy" content="[^"]*?script-src 'self')/, `$1 ${hash}`)
+        .replace('</head>', () => `    <script type="speculationrules">${SPECULATION_RULES}</script>\n</head>`);
+}
+
 // Scrollbar style from admin → Scrollbar for js/early.js; also the default on <html>, so there is no flash
 export function applyScrollbarStyle(html, data) {
     const style = isScrollbar(data?.scrollbar) ? data.scrollbar : DEFAULT_SCROLLBAR;
@@ -127,7 +143,7 @@ async function main() {
     const data = JSON.parse(await readFile(join(ROOT, 'data.json'), 'utf8'));
     const index = join(dest, 'index.html');
     const html = await readFile(index, 'utf8');
-    const steps = [applySeo, applyProfileImage, applyJsonLd, applyVerification, prerenderContent, applyFonts, applyScrollbarStyle, applyMotionLevel, applyCursorStyle, applyAssistantCsp];
+    const steps = [applySeo, applyProfileImage, applyJsonLd, applyVerification, prerenderContent, applyFonts, applyScrollbarStyle, applyMotionLevel, applyCursorStyle, applyAssistantCsp, applySpeculationRules];
     const early = await readFile(join(ROOT, 'js/early.js'), 'utf8');
     const seoHtml = inlineEarlyScript(linkEnglishPage(steps.reduce((out, step) => step(out, data), html)), early);
     if (seoHtml !== html) { await writeFile(index, seoHtml); console.log('seo   index.html meta tags, JSON-LD, CV content, fonts and inlined early.js'); }
