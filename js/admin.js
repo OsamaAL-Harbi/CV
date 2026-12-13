@@ -7,6 +7,7 @@ import { NODE_TYPES, parseProcess, parseTopology, serializeProcess, serializeTop
 import { parseCliOutputs, serializeCliOutputs } from './cli-sim.js';
 import { renderAll } from './render.js';
 import { DRAFT_MAX_AGE, clearDraft, readDraft, writeDraft } from './drafts.js';
+import { forgetKey, openToken, sealToken } from './token-vault.js';
 import { ui } from './i18n.js';
 import { closeDialog, openDialog } from './modal.js';
 import { DEFAULT_THEME, PRESETS, applyTheme, harmonies, isHex, syncSiteTheme } from './color.js';
@@ -23,6 +24,11 @@ const SESSION_DURATION   = 30 * 60 * 1000;
 const IDLE_LIMIT         = 15 * 60 * 1000;
 
 const REPO_PATTERN       = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
+// Fine-grained personal access tokens only: they can be limited to this repository, to Contents, and must expire.
+// Classic tokens (ghp_…) and OAuth tokens (gho_…) open every repository of the account, so they are refused.
+const TOKEN_PATTERN      = /^github_pat_[A-Za-z0-9_]{1,255}$/;
+// The admin panel never runs inside another site's frame (clickjacking); GitHub Pages cannot send frame-ancestors
+const framed = () => { try { return window.top !== window.self; } catch { return true; } };
 
 let sessionTimer         = null;
 
@@ -58,6 +64,7 @@ function watchActivity() {
 
 function clearSession() {
     Object.values(SESSION_KEYS).forEach(k => session.remove(k));
+    forgetKey();                                   // the encrypted copy can no longer be opened
     githubInfo = { token: '', repo: '' };
     if (sessionTimer) { clearInterval(sessionTimer); sessionTimer = null; }
 }
@@ -76,10 +83,14 @@ function expireSession() {
     if (state.isAdmin) openDialog(document.getElementById('admin-modal'));
 }
 
-export function checkSession() {
-    const { token, repo, loginTime } = readSession();
-    if (!token) return;
+export async function checkSession() {
+    const { token: sealed, repo, loginTime } = readSession();
+    if (!sealed) return;
+    if (framed()) { clearSession(); return; }
     if (isSessionExpired(loginTime)) { expireSession(); return; }
+    // The token is stored encrypted (js/token-vault.js); a copy that cannot be opened ends the session quietly
+    const token = await openToken(sealed);
+    if (!token || !TOKEN_PATTERN.test(token) || !REPO_PATTERN.test(repo || '')) { clearSession(); return; }
     githubInfo.repo  = repo;
     githubInfo.token = token;
     scheduleSessionExpiry();
@@ -138,8 +149,13 @@ export async function authenticateAndEdit() {
     const tokenInput = document.getElementById('token-input');
     const repo  = repoInput.value.trim();
     const token = tokenInput.value.trim();
+    if (framed()) return showToast('لوحة المدير لا تعمل داخل إطار موقع آخر / The admin panel does not run inside a frame', 'error');
     if (!repo || !token) return showToast('يرجى إدخال البيانات كاملة', 'error');
     if (!REPO_PATTERN.test(repo)) return showToast('صيغة المستودع غير صحيحة (owner/repo)', 'error');
+    if (!TOKEN_PATTERN.test(token)) {
+        tokenInput.value = '';
+        return showToast('يُقبل Fine-grained PAT فقط (يبدأ بـ github_pat_). الـ Token الكلاسيكي يفتح كل مستودعاتك / Fine-grained PAT only', 'error');
+    }
 
     // Verify access before enabling admin mode, so a bad token fails here and not on save.
     try {
@@ -151,7 +167,8 @@ export async function authenticateAndEdit() {
 
     tokenInput.value = '';
     const loginTime = Date.now();
-    session.set(SESSION_KEYS.token, token);
+    // Kept encrypted for this tab; without Web Crypto it stays in memory only (a reload asks to log in again)
+    session.set(SESSION_KEYS.token, (await sealToken(token)) || 'memory-only');
     session.set(SESSION_KEYS.repo, repo);
     session.set(SESSION_KEYS.loginTime, String(loginTime));
     session.set(SESSION_KEYS.lastActive, String(loginTime));
@@ -161,9 +178,6 @@ export async function authenticateAndEdit() {
     closeDialog(document.getElementById('admin-modal'));
     enableAdminMode();
     showToast('تم تفعيل وضع المدير 🚀', 'success');
-    if (!token.startsWith('github_pat_')) {
-        setTimeout(() => showToast('⚠️ يُفضّل Fine-grained PAT مقيّد بهذا المستودع / Prefer a fine-grained PAT', 'info'), 800);
-    }
 }
 
 function enableAdminMode() {

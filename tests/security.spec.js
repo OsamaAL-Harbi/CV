@@ -64,7 +64,7 @@ test.describe('admin session', () => {
         await expect(page.locator('#admin-toolbar')).toBeVisible();
     }
 
-    test('keeps the token in sessionStorage only and clears it on logout', async ({ page }) => {
+    test('keeps the token encrypted in sessionStorage only and clears it on logout', async ({ page }) => {
         await page.addInitScript(() => localStorage.setItem('saved_token', 'legacy-token'));
         await login(page);
         const stored = await page.evaluate(() => ({
@@ -72,14 +72,75 @@ test.describe('admin session', () => {
             local: Object.keys(localStorage).filter(k => localStorage.getItem(k)?.includes('github_pat_') || /token|backup/.test(k)),
             field: document.getElementById('token-input').value
         }));
-        expect(stored.session).toBe(TOKEN);
+        expect(stored.session).not.toContain('github_pat_');              // AES-GCM ciphertext, not the token
+        expect(Object.keys(JSON.parse(stored.session)).sort()).toEqual(['ct', 'iv', 'v']);
         expect(stored.local).toEqual([]);
         expect(stored.field).toBe('');
+        // the key can be used by the page but its bytes can never be read
+        expect(await page.evaluate(() => new Promise(resolve => {
+            const req = indexedDB.open('portfolio-vault', 1);
+            req.onsuccess = () => {
+                const get = req.result.transaction('keys').objectStore('keys').get('admin-token-key');
+                get.onsuccess = () => resolve({ extractable: get.result.extractable, alg: get.result.algorithm.name });
+            };
+        }))).toEqual({ extractable: false, alg: 'AES-GCM' });
+
+        await page.reload();                                               // same tab: decrypted, still logged in
+        await expect(page.locator('#admin-toolbar')).toBeVisible();
 
         await page.locator('[data-action="logout"]').click();
         await page.waitForLoadState('load');
         await expect(page.locator('#admin-toolbar')).toBeHidden();
         expect(await page.evaluate(() => sessionStorage.getItem('gh_token'))).toBeNull();
+    });
+
+    test('a classic token is refused, and nothing is stored', async ({ page }) => {
+        let called = false;
+        await page.route('https://api.github.com/**', route => { called = true; return route.fulfill({ json: {} }); });
+        await openSite(page);
+        for (let i = 0; i < 3; i++) await page.locator('#secret-trigger').click();
+        await page.locator('#repo-input').fill('OsamaAL-Harbi/CV');
+        await page.locator('#token-input').fill('ghp_classicTokenWithAccessToEveryRepo');
+        await page.locator('[data-action="login"]').click();
+        await expect(page.locator('.toastify', { hasText: 'Fine-grained PAT' })).toBeVisible();
+        await expect(page.locator('#admin-toolbar')).toBeHidden();
+        await expect(page.locator('#token-input')).toHaveValue('');
+        expect(called).toBe(false);                                        // never even sent to GitHub
+        expect(await page.evaluate(() => sessionStorage.getItem('gh_token'))).toBeNull();
+    });
+
+    test('a tampered or foreign token copy ends the session instead of being used', async ({ page }) => {
+        await login(page);
+        await page.evaluate(() => {
+            const sealed = JSON.parse(sessionStorage.getItem('gh_token'));
+            sealed.ct = btoa('github_pat_SOMEONE_ELSE');                   // not encrypted with this tab's key
+            sessionStorage.setItem('gh_token', JSON.stringify(sealed));
+        });
+        await page.reload();
+        await expect(page.locator('#loading-screen')).toBeHidden();
+        await expect(page.locator('#admin-toolbar')).toBeHidden();
+        await expect.poll(() => page.evaluate(() => sessionStorage.getItem('gh_token'))).toBeNull();
+    });
+
+    test('the admin panel refuses to run inside another site\'s frame', async ({ page }) => {
+        await openSite(page);
+        const site = page.url();
+        // Another origin that frames this one (no CSP of ours on that page); a local one, so Chrome's
+        // local-network protection does not block the frame before our own check runs
+        await page.goto(new URL('robots.txt', site.replace('://localhost', '://127.0.0.1')).href);   // a page with no CSP
+        await page.evaluate(src => {
+            const frame = document.createElement('iframe');
+            Object.assign(frame, { src, width: 1000, height: 800 });
+            document.body.replaceChildren(frame);
+        }, site);
+        const frame = page.frameLocator('iframe');
+        await expect(frame.locator('#loading-screen')).toBeHidden();
+        for (let i = 0; i < 3; i++) await frame.locator('#secret-trigger').click();
+        await frame.locator('#repo-input').fill('OsamaAL-Harbi/CV');
+        await frame.locator('#token-input').fill(TOKEN);
+        await frame.locator('[data-action="login"]').click();
+        await expect(frame.locator('.toastify', { hasText: 'frame' })).toBeVisible();
+        await expect(frame.locator('#admin-toolbar')).toBeHidden();
     });
 
     test('expires the session after 30 minutes', async ({ page }) => {
