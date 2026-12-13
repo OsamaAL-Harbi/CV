@@ -1252,8 +1252,7 @@
   "skillsStyle": "levels",
   "visibility": {
     "sections": [
-      "tools",
-      "assistant"
+      "tools"
     ]
   }
 }
