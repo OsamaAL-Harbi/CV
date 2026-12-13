@@ -2,6 +2,18 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.18.1] — 2026-12-13
+
+### Security (admin panel)
+- **The GitHub token is encrypted while kept for the tab** (`js/token-vault.js`):
+  - AES-GCM 256 with a new non-extractable key at each login; sessionStorage holds only the ciphertext;
+  - the key is deleted on logout and when the session expires;
+  - a copy that cannot be decrypted (tampered, or from another tab) ends the session instead of being used;
+  - without Web Crypto the token stays in memory only.
+- **Fine-grained tokens only**: classic (`ghp_…`) and OAuth tokens, which open every repository of the account, are refused before anything is sent to GitHub. Before, they were accepted with a warning.
+- **No admin panel inside another site's frame** (clickjacking): GitHub Pages cannot send `frame-ancestors`, so login and session restore refuse to run when the page is framed.
+- The login box now gives the real limits: 30 minutes, 15 without activity. It said "an hour".
+
 ## [4.18.0] — 2026-12-10
 
 Sprint 3 of the improvement plan.
