@@ -2,6 +2,17 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.18.3] — 2026-12-13
+
+### Fixed
+- **New code reaches visitors right after a deploy.** The service worker asks the server for code files every time; the answer is a cheap "not modified" when nothing changed. Before, the browser could keep serving an old file for up to 10 minutes after a deploy (GitHub Pages' cache time), which is why the admin login still showed the old "Fine-grained PAT only" message. Service worker cache v20.
+
+### Security
+- The 4 open npm alerts, all in development tools and none shipped to the site, are fixed:
+  - `body-parser` 1.20.9 (high, via Lighthouse CI);
+  - `glob` 14.0.9 and `minimatch` 11.0.13 (moderate, via HTMLHint), set with `overrides` because HTMLHint asks for glob 13, which has no patched release.
+  - `npm audit` now reports 0 vulnerabilities.
+
 ## [4.18.2] — 2026-12-13
 
 ### Changed

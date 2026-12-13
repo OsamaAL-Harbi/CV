@@ -1,6 +1,6 @@
 {
   "name": "osama-portfolio",
-  "version": "4.18.2",
+  "version": "4.18.3",
   "private": true,
   "description": "Bilingual (AR/EN) static portfolio served from GitHub Pages",
   "type": "module",
@@ -35,5 +35,10 @@
     "htmlhint": "1.9.2",
     "qrcode-generator": "2.0.4",
     "tailwindcss": "3.4.19"
+  },
+  "overrides": {
+    "htmlhint": {
+      "glob": "^14.0.9"
+    }
   }
 }
