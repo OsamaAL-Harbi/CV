@@ -24,9 +24,10 @@ const SESSION_DURATION   = 30 * 60 * 1000;
 const IDLE_LIMIT         = 15 * 60 * 1000;
 
 const REPO_PATTERN       = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
-// Fine-grained personal access tokens only: they can be limited to this repository, to Contents, and must expire.
-// Classic tokens (ghp_…) and OAuth tokens (gho_…) open every repository of the account, so they are refused.
-const TOKEN_PATTERN      = /^github_pat_[A-Za-z0-9_]{1,255}$/;
+// A GitHub token is letters, digits and "_" only. Fine-grained tokens (github_pat_…) are recommended: they can be
+// limited to this repository and to Contents, and must expire. Classic tokens (ghp_…) are accepted, with a warning.
+const TOKEN_PATTERN      = /^[A-Za-z0-9_]{10,255}$/;
+const isFineGrained      = token => token.startsWith('github_pat_');
 // The admin panel never runs inside another site's frame (clickjacking); GitHub Pages cannot send frame-ancestors
 const framed = () => { try { return window.top !== window.self; } catch { return true; } };
 
@@ -154,7 +155,7 @@ export async function authenticateAndEdit() {
     if (!REPO_PATTERN.test(repo)) return showToast('صيغة المستودع غير صحيحة (owner/repo)', 'error');
     if (!TOKEN_PATTERN.test(token)) {
         tokenInput.value = '';
-        return showToast('يُقبل Fine-grained PAT فقط (يبدأ بـ github_pat_). الـ Token الكلاسيكي يفتح كل مستودعاتك / Fine-grained PAT only', 'error');
+        return showToast('صيغة الـ Token غير صحيحة / Invalid token format', 'error');
     }
 
     // Verify access before enabling admin mode, so a bad token fails here and not on save.
@@ -178,6 +179,9 @@ export async function authenticateAndEdit() {
     closeDialog(document.getElementById('admin-modal'));
     enableAdminMode();
     showToast('تم تفعيل وضع المدير 🚀', 'success');
+    if (!isFineGrained(token)) {
+        setTimeout(() => showToast('⚠️ هذا Token كلاسيكي يفتح كل مستودعاتك؛ يُفضّل Fine-grained PAT مقيّد بهذا المستودع / Prefer a fine-grained PAT', 'info'), 800);
+    }
 }
 
 function enableAdminMode() {
