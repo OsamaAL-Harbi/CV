@@ -94,19 +94,31 @@ test.describe('admin session', () => {
         expect(await page.evaluate(() => sessionStorage.getItem('gh_token'))).toBeNull();
     });
 
-    test('a classic token is refused, and nothing is stored', async ({ page }) => {
+    test('a classic token works, with a warning, and is stored encrypted too', async ({ page }) => {
+        const classic = 'ghp_classicTokenWithAccessToEveryRepo';
+        await openSite(page);
+        for (let i = 0; i < 3; i++) await page.locator('#secret-trigger').click();
+        await page.locator('#repo-input').fill('OsamaAL-Harbi/CV');
+        await page.locator('#token-input').fill(classic);
+        await page.locator('[data-action="login"]').click();
+        await expect(page.locator('#admin-toolbar')).toBeVisible();
+        await expect(page.locator('.toastify', { hasText: 'Token كلاسيكي' })).toBeVisible();
+        expect(await page.evaluate(() => sessionStorage.getItem('gh_token'))).not.toContain('ghp_');
+        await page.reload();
+        await expect(page.locator('#admin-toolbar')).toBeVisible();
+    });
+
+    test('a token with characters GitHub never uses is refused before any request', async ({ page }) => {
         let called = false;
         await page.route('https://api.github.com/**', route => { called = true; return route.fulfill({ json: {} }); });
         await openSite(page);
         for (let i = 0; i < 3; i++) await page.locator('#secret-trigger').click();
         await page.locator('#repo-input').fill('OsamaAL-Harbi/CV');
-        await page.locator('#token-input').fill('ghp_classicTokenWithAccessToEveryRepo');
+        await page.locator('#token-input').fill('abc\r\nX-Injected: 1');
         await page.locator('[data-action="login"]').click();
-        await expect(page.locator('.toastify', { hasText: 'Fine-grained PAT' })).toBeVisible();
+        await expect(page.locator('.toastify', { hasText: 'Invalid token format' })).toBeVisible();
         await expect(page.locator('#admin-toolbar')).toBeHidden();
-        await expect(page.locator('#token-input')).toHaveValue('');
-        expect(called).toBe(false);                                        // never even sent to GitHub
-        expect(await page.evaluate(() => sessionStorage.getItem('gh_token'))).toBeNull();
+        expect(called).toBe(false);
     });
 
     test('a tampered or foreign token copy ends the session instead of being used', async ({ page }) => {

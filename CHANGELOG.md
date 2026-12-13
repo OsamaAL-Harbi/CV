@@ -2,6 +2,11 @@
 
 All notable changes to this site. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [4.18.2] — 2026-12-13
+
+### Changed
+- **Admin login accepts classic tokens again**, at the owner's request. A classic token (`ghp_…`) logs in with a warning that it opens every repository, and fine-grained PATs remain the recommendation. The token is still stored encrypted, and the panel still refuses to run inside a frame. Tokens with characters GitHub never uses are refused before any request.
+
 ## [4.18.1] — 2026-12-13
 
 ### Security (admin panel)
