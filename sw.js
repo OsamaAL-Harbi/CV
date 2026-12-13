@@ -8,7 +8,7 @@
 // - Fonts, icons and images: cache first (their file names change when they change).
 // - CV PDFs: saved on request from the page (js/offline.js, "cache-docs") in their own cache, so the CV can be
 //   downloaded offline; still network first while online.
-const VERSION = 'v19';
+const VERSION = 'v20';
 const CACHE_NAME = `portfolio-${VERSION}`;
 const DYNAMIC_CACHE = `portfolio-dynamic-${VERSION}`;
 const DOCS_CACHE = `portfolio-docs-${VERSION}`;
@@ -200,7 +200,9 @@ async function putInCache(request, response) {
 async function networkFirst(event) {
   const { request } = event;
   try {
-    const response = await fetch(request);
+    // Ask the server every time (a 304 when nothing changed): GitHub Pages lets the browser keep files for
+    // 10 minutes, so right after a deploy the old code could still be served from the HTTP cache
+    const response = await fetch(new Request(request, { cache: 'no-cache' }));
     saveCopy(event, response);
     return response;
   } catch {
